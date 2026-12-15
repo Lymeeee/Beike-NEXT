@@ -74,6 +74,11 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) =>
         hapticFeedbackEnabled: json['hapticFeedbackEnabled'] as bool? ?? true,
         examMode: json['examMode'] as bool? ?? false,
         cockpitMode: json['cockpitMode'] as bool? ?? true,
+        hiddenHomeElements:
+            (json['hiddenHomeElements'] as List<dynamic>?)
+                ?.map((e) => e as String)
+                .toList() ??
+            const [],
       )
       ..$lastUpdateTime = _$JsonConverterFromJson<String, DateTime>(
         json[r'$lastUpdateTime'],
@@ -93,6 +98,7 @@ Map<String, dynamic> _$AppSettingsToJson(AppSettings instance) =>
       'hapticFeedbackEnabled': instance.hapticFeedbackEnabled,
       'examMode': instance.examMode,
       'cockpitMode': instance.cockpitMode,
+      'hiddenHomeElements': instance.hiddenHomeElements,
     };
 
 const _$ThemeModeEnumMap = {

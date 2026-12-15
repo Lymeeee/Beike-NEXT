@@ -4,9 +4,10 @@ import '/types/courses.dart';
 import '/utils/app_bar.dart';
 import '/utils/haptic.dart';
 import 'detail.dart';
-import 'submit.dart';
 import 'common.dart';
 import 'filter.dart';
+import 'preselection_list.dart';
+import 'submit.dart';
 
 class CourseListPage extends StatefulWidget {
   final TermInfo termInfo;
@@ -228,57 +229,6 @@ class _CourseListPageState extends State<CourseListPage>
     setState(() {});
   }
 
-  Future<void> _syncSelectedCoursesAfterSubmit() async {
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    _startTabLoadBar();
-
-    try {
-      final allSelectedCourses = await _serviceProvider.coursesService
-          .getAllSelectedCourses(widget.termInfo);
-
-      _selectedCourseKeys = allSelectedCourses
-          .map((course) => course.uniqueKey)
-          .toSet();
-
-      final selectionState = _serviceProvider.coursesService
-          .getCourseSelectionState();
-
-      final remainingWantedCourses = selectionState.wantedCourses.where((
-        course,
-      ) {
-        return !_selectedCourseKeys.contains(course.uniqueKey);
-      }).toList();
-
-      final updatedState = CourseSelectionState(
-        termInfo: selectionState.termInfo,
-        wantedCourses: remainingWantedCourses,
-      );
-      _serviceProvider.coursesService.updateCourseSelectionState(updatedState);
-
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
-      }
-    } finally {
-      if (mounted) {
-        _finishTabLoadBar();
-      }
-    }
-  }
-
   void _performSearch(String query) {
     setState(() {
       _currentSearchQuery = query;
@@ -288,6 +238,32 @@ class _CourseListPageState extends State<CourseListPage>
 
   bool _isWideScreen(BuildContext context) {
     return MediaQuery.of(context).size.width >= 900;
+  }
+
+  /// 右上角筛选键：样式对齐课表右上角小按钮
+  Widget _buildFilterAction() {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Tooltip(
+        message: '筛选',
+        child: FilledButton(
+          onPressed: () {
+            Haptics.selection();
+            _showFilterDialog();
+          },
+          style: FilledButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(40, 40),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Icon(Icons.filter_list, size: 18),
+        ),
+      ),
+    );
   }
 
   void _showFilterDialog() {
@@ -430,14 +406,20 @@ class _CourseListPageState extends State<CourseListPage>
   @override
   Widget build(BuildContext context) {
     final content = _buildContent();
-    final selectionState = _serviceProvider.coursesService
-        .getCourseSelectionState();
 
     final isWideScreen = _isWideScreen(context);
 
     return Scaffold(
       appBar: PageAppBar(
-        title: '选择课程',
+        title: '选课',
+        titleWidget: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('选课'),
+            const SizedBox(width: 12),
+            buildTermInfoDisplay(context, widget.termInfo),
+          ],
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -445,7 +427,7 @@ class _CourseListPageState extends State<CourseListPage>
             Navigator.pop(context);
           },
         ),
-        actions: [buildTermInfoDisplay(context, widget.termInfo)],
+        actions: isWideScreen ? null : [_buildFilterAction()],
       ),
       body: isWideScreen
           ? Row(
@@ -475,16 +457,6 @@ class _CourseListPageState extends State<CourseListPage>
               ],
             )
           : content,
-      floatingActionButton: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        transitionBuilder: (Widget child, Animation<double> animation) {
-          return ScaleTransition(scale: animation, child: child);
-        },
-        child: selectionState.wantedCourses.isNotEmpty
-            ? _buildFloatingActionButtons(selectionState)
-            : const SizedBox.shrink(),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 
@@ -601,30 +573,117 @@ class _CourseListPageState extends State<CourseListPage>
                   onSubmitted: _performSearch,
                 ),
               ),
-              if (!_isWideScreen(context)) ...[
-                const SizedBox(width: 12),
-                SizedBox(
-                  height: 36,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Haptics.selection();
-                      _showFilterDialog();
-                    },
-                    icon: const Icon(Icons.filter_list, size: 18),
-                    label: const Text('高级筛选'),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
 
         const Divider(height: 1),
 
+
         Expanded(
           child: _selectedTab != null
               ? _buildTabContent(_selectedTab!)
               : const Center(child: Text('请选择标签页')),
+        ),
+
+        // 底部预填单入口：背景条包裹按钮突出显示
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+          ),
+          child: AnimatedBuilder(
+            animation: PreSelectionStore.instance,
+            builder: (context, _) {
+              final count = PreSelectionStore.instance.count;
+              return Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        Haptics.medium();
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                PreselectionListPage(termInfo: widget.termInfo),
+                          ),
+                        );
+                        if (mounted) _loadCourses();
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      icon: const Icon(Icons.playlist_add_check),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            '预填单',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$count',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.tonalIcon(
+                    onPressed: count == 0
+                        ? null
+                        : () async {
+                            Haptics.medium();
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => CourseSubmitPage(
+                                  termInfo: widget.termInfo,
+                                ),
+                              ),
+                            );
+                            if (mounted) _loadCourses();
+                          },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    icon: const Icon(Icons.bolt),
+                    label: const Text(
+                      '暴力抢课',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );
@@ -648,9 +707,8 @@ class _CourseListPageState extends State<CourseListPage>
                     alignment: Alignment.centerLeft,
                     widthFactor: _cooldownHandler.animation.value,
                     child: Container(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
+                      // 用主色容器色：surface 系灰色在 Android Monet 动态配色下对比度太小
+                      color: Theme.of(context).colorScheme.primaryContainer,
                     ),
                   ),
                 ),
@@ -773,6 +831,11 @@ class _CourseListPageState extends State<CourseListPage>
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
 
+        // 窄屏放不下表格时改用卡片列表（宽屏保持原表格与行内展开）
+        if (availableWidth < 520) {
+          return _buildCourseCardList();
+        }
+
         final columnConfig = [
           {'name': '', 'minWidth': 80.0, 'flex': 0, 'isNumeric': false},
           {'name': '课程代码', 'minWidth': 80.0, 'flex': 2, 'isNumeric': false},
@@ -878,136 +941,49 @@ class _CourseListPageState extends State<CourseListPage>
     );
   }
 
-  Widget _buildFloatingActionButtons(CourseSelectionState selectionState) {
-    return Row(
-      children: [
-        // Clear button
-        Container(
-          height: 28,
-          width: 28,
-          margin: const EdgeInsets.only(left: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Theme.of(context).colorScheme.errorContainer,
-            borderRadius: BorderRadius.circular(28),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(28),
-              onTap: () async {
-                Haptics.heavy();
-                // Pop dialog to confirm to clear
-                if (await alertClearSelectedWarning(context) == true) {
-                  setState(() {
-                    for (final course
-                        in selectionState.wantedCourses.toList()) {
-                      _serviceProvider.coursesService.removeCourseFromSelection(
-                        course.courseId,
-                        course.classDetail?.classId,
-                      );
-                    }
-                  });
-                }
-              },
-              child: Icon(
-                Icons.clear,
-                color: Theme.of(context).colorScheme.error,
-                size: 16,
-              ),
-            ),
-          ),
-        ),
+  bool _isCourseSelected(CourseInfo course) {
+    if (course.classDetail != null) {
+      return _selectedCourseKeys.contains(course.uniqueKey);
+    }
+    final prefix = '${course.courseId}#';
+    return _selectedCourseKeys.any((key) => key.startsWith(prefix));
+  }
 
-        const SizedBox(width: 8),
+  Future<void> _showCourseDetailDialog(CourseInfo course) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => CourseDetailDialog(
+        course: course,
+        termInfo: widget.termInfo,
+        onSelectionChanged: () => setState(() {}),
+        onRefreshRequired: _loadCourses,
+        cooldownHandler: _cooldownHandler,
+        selectedCourseKeys: _selectedCourseKeys,
+      ),
+    );
+  }
 
-        // Submit button
-        Expanded(
-          child: Container(
-            height: 52,
-            margin: const EdgeInsets.only(right: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Theme.of(context).colorScheme.primary,
-              borderRadius: BorderRadius.circular(28),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(28),
-                onTap: () async {
-                  Haptics.medium();
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          CourseSubmitPage(termInfo: widget.termInfo),
-                    ),
-                  );
+  /// 窄屏课程卡片列表：点击卡片打开详情弹窗
+  Widget _buildCourseCardList() {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      itemCount: _filteredCourses.length,
+      itemBuilder: (context, index) {
+        final course = _filteredCourses[index];
+        final isTapDisabled =
+            _isTabSwitchDisabled && course.classDetail == null;
 
-                  if (mounted) {
-                    await _syncSelectedCoursesAfterSubmit();
-                    await _loadCourses();
-                  }
+        return _CourseCard(
+          course: course,
+          isSelected: _isCourseSelected(course),
+          onTap: isTapDisabled
+              ? null
+              : () {
+                  Haptics.selection();
+                  _showCourseDetailDialog(course);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${selectionState.wantedCourses.length}',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '准备提交',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -1085,23 +1061,7 @@ class _CourseTableRowState extends State<_CourseTableRow>
   late AnimationController _iconRotationController;
   late Animation<double> _iconRotationAnimation;
 
-  int _getSelectedCountForCourse() {
-    final serviceProvider = ServiceProvider.instance;
-    final selectionState = serviceProvider.coursesService
-        .getCourseSelectionState();
-    if (widget.course.classDetail != null) {
-      return selectionState.wantedCourses
-          .where((course) => course.uniqueKey == widget.course.uniqueKey)
-          .length;
-    }
-    final courseKeyPrefix = '${widget.course.courseId}#';
-    return selectionState.wantedCourses
-        .where((course) => course.uniqueKey.startsWith(courseKeyPrefix))
-        .length;
-  }
-
   Widget _buildSelectionStatusIndicator() {
-    final selectedCount = _getSelectedCountForCourse();
     final bool isAlreadySelected;
     if (widget.course.classDetail != null) {
       isAlreadySelected = widget.selectedCourseKeys.contains(
@@ -1114,30 +1074,10 @@ class _CourseTableRowState extends State<_CourseTableRow>
       );
     }
 
-    if (selectedCount == 0 && !isAlreadySelected) {
+    if (!isAlreadySelected) {
       return const SizedBox.shrink();
     }
 
-    // For already selected courses
-    if (isAlreadySelected && selectedCount == 0) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          '已选',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onPrimary,
-            fontSize: 10,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      );
-    }
-
-    // For courses in current selection
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
@@ -1145,7 +1085,7 @@ class _CourseTableRowState extends State<_CourseTableRow>
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        '+ $selectedCount',
+        '已选',
         style: TextStyle(
           color: Theme.of(context).colorScheme.onPrimary,
           fontSize: 10,
@@ -1363,6 +1303,87 @@ class _CourseTableRowState extends State<_CourseTableRow>
               overflow: TextOverflow.ellipsis,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 窄屏课程卡片：代码·性质 / 学分·学时 / 类别 / 课程名称；
+/// 已选课程用旧选课按钮同款颜色浓度强调
+class _CourseCard extends StatelessWidget {
+  final CourseInfo course;
+  final bool isSelected;
+  final VoidCallback? onTap;
+
+  const _CourseCard({
+    required this.course,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final metaStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final typePart = course.courseType.isEmpty ? '' : ' ${course.courseType}';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      color: isSelected
+          ? scheme.primaryContainer.withValues(alpha: 0.3)
+          : scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: isSelected
+            ? BorderSide(color: scheme.primary.withValues(alpha: 0.4))
+            : BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${course.courseId}$typePart',
+                style: metaStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '学分 ${course.credits} 学时 ${course.hours}',
+                style: metaStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (course.courseCategory.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  course.courseCategory,
+                  style: metaStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                course.combinedName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

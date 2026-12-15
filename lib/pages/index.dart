@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:lunar/lunar.dart';
 import '/utils/page_mixins.dart';
 import '/utils/haptic.dart';
 import '/utils/navigation.dart';
@@ -15,6 +16,7 @@ import '/types/library.dart';
 import '/types/preferences.dart';
 
 class _FeatureCardConfig {
+  final String elementKey;
   final String title;
   final String description;
   final IconData icon;
@@ -22,6 +24,7 @@ class _FeatureCardConfig {
   final String route;
 
   _FeatureCardConfig({
+    required this.elementKey,
     required this.title,
     required this.description,
     required this.icon,
@@ -68,6 +71,7 @@ class _HomePageState extends State<HomePage>
   // Feature card configurations
   late final List<_FeatureCardConfig> _courseFeatureCards = [
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementCoursesSelection,
       title: '选课',
       description: '查看和管理课程',
       icon: Icons.school,
@@ -75,6 +79,7 @@ class _HomePageState extends State<HomePage>
       route: '/courses/selection',
     ),
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementExam,
       title: '考试',
       description: '查看考试时间和地点',
       icon: Icons.assignment,
@@ -82,6 +87,7 @@ class _HomePageState extends State<HomePage>
       route: '/courses/exam',
     ),
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementCoursesGrade,
       title: '成绩',
       description: '查看考试成绩',
       icon: Icons.assessment,
@@ -92,6 +98,7 @@ class _HomePageState extends State<HomePage>
 
   late final List<_FeatureCardConfig> _netFeatureCards = [
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementEmptyClassroom,
       title: '无课教室',
       description: '查询空闲自习教室',
       icon: Icons.meeting_room_outlined,
@@ -99,20 +106,15 @@ class _HomePageState extends State<HomePage>
       route: '/net/empty-classroom',
     ),
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementNetDashboard,
       title: '网络服务',
-      description: '账户管理和账单查询',
+      description: '设备管理与账单查询',
       icon: Icons.wifi,
       color: (c) => Theme.of(c).colorScheme.primary,
       route: '/net/dashboard',
     ),
     _FeatureCardConfig(
-      title: '流量查询',
-      description: '查看流量与费用明细',
-      icon: Icons.swap_vert,
-      color: (c) => Theme.of(c).colorScheme.primary,
-      route: '/net/traffic',
-    ),
-    _FeatureCardConfig(
+      elementKey: AppSettings.homeElementPomodoro,
       title: '专注时刻',
       description: '番茄钟与白噪音',
       icon: Icons.timer_outlined,
@@ -120,6 +122,7 @@ class _HomePageState extends State<HomePage>
       route: '/pomodoro',
     ),
     _FeatureCardConfig(
+      elementKey: AppSettings.homeElementWebVpn,
       title: 'WebVPN',
       description: '在校园网之外访问校内资源',
       icon: Icons.public,
@@ -129,6 +132,7 @@ class _HomePageState extends State<HomePage>
   ];
 
   late final _FeatureCardConfig _libraryCard = _FeatureCardConfig(
+    elementKey: AppSettings.homeElementLibrary,
     title: '自习选座',
     description: '图书馆座位与研修室预约',
     icon: Icons.local_library,
@@ -237,6 +241,17 @@ class _HomePageState extends State<HomePage>
     return prefs?.holidayMode ?? false;
   }
 
+  bool _isHomeElementVisible(String elementKey) {
+    if (elementKey == AppSettings.homeElementCurriculum ||
+        elementKey == AppSettings.homeElementExam ||
+        elementKey == AppSettings.homeElementLibrary) {
+      return true;
+    }
+    final prefs = serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    return !(prefs?.hiddenHomeElements.contains(elementKey) ?? false);
+  }
+
   /// 课表卡片副标题：校历休息日（调休放假）说明当天没有课
   String get _curriculumCardSubtitle =>
       _curriculumData?.isTodayRestDay == true
@@ -304,6 +319,16 @@ class _HomePageState extends State<HomePage>
 
   static String _dashYmd(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static const List<String> _weekdayNames = ['一', '二', '三', '四', '五', '六', '日'];
+
+  static String _todayText(DateTime now) {
+    final lunar = Lunar.fromDate(now);
+    final jieQi = lunar.getJieQi();
+    return '${now.month}月${now.day}日 星期${_weekdayNames[now.weekday - 1]}'
+        ' ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}'
+        '${jieQi.isEmpty ? '' : ' $jieQi'}';
+  }
 
   /// 拉取今明两天未结束的图书馆预约（座位 + 研修间），用于首页卡片展示。
   /// 先展示本地缓存（登录后/预约变动时更新），再尝试联网刷新；
@@ -440,12 +465,17 @@ class _HomePageState extends State<HomePage>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                '${DateTime.now().year}年${DateTime.now().month}月${DateTime.now().day}日',
+                _todayText(DateTime.now()),
                 style: TextStyle(
                   fontSize: 16,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _buildHomeLoginStatus(context),
             ),
             if (_electricity != null) ...[
               const SizedBox(height: 8),
@@ -519,6 +549,7 @@ class _HomePageState extends State<HomePage>
     if (examMode) {
       final examCards = <_FeatureCardConfig>[
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCoursesSelection,
           title: '选课',
           description: '查看和管理课程',
           icon: Icons.school,
@@ -526,6 +557,7 @@ class _HomePageState extends State<HomePage>
           route: '/courses/selection',
         ),
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCurriculum,
           title: '课表',
           description: '查看每周课程安排',
           icon: Icons.calendar_today,
@@ -533,18 +565,17 @@ class _HomePageState extends State<HomePage>
           route: '/courses/curriculum',
         ),
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCoursesGrade,
           title: '成绩',
           description: '查看考试成绩',
           icon: Icons.assessment,
           color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/grade',
         ),
-      ];
+      ].where((c) => _isHomeElementVisible(c.elementKey)).toList();
       return Column(
         children: [
           _buildExamCard(context, isWideScreen: false),
-          const SizedBox(height: 8),
-          SizedBox(height: 100, child: _buildAccountCard(context)),
           ...examCards.map((card) {
             return Column(
               children: [
@@ -570,12 +601,13 @@ class _HomePageState extends State<HomePage>
       );
     }
 
+    final visibleCourseCards = _courseFeatureCards
+        .where((c) => _isHomeElementVisible(c.elementKey))
+        .toList();
     return Column(
       children: [
         _buildCurriculumCard(context, isWideScreen: false),
-        const SizedBox(height: 8),
-        SizedBox(height: 100, child: _buildAccountCard(context)),
-        ..._courseFeatureCards.map((card) {
+        ...visibleCourseCards.map((card) {
           return Column(
             children: [
               const SizedBox(height: 8),
@@ -606,63 +638,63 @@ class _HomePageState extends State<HomePage>
     if (examMode) {
       final wideExamCards = [
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCoursesSelection,
           title: '选课', description: '查看和管理课程',
           icon: Icons.school, color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/selection',
         ),
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCurriculum,
           title: '课表', description: '查看每周课程安排',
           icon: Icons.calendar_today, color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/curriculum',
         ),
         _FeatureCardConfig(
+          elementKey: AppSettings.homeElementCoursesGrade,
           title: '成绩', description: '查看考试成绩',
           icon: Icons.assessment, color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/grade',
         ),
-      ];
+      ].where((c) => _isHomeElementVisible(c.elementKey)).toList();
       return Column(
         children: [
           _buildExamCard(context, isWideScreen: true),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 120,
-            child: _buildCardRow([
-              _buildAccountCard(context),
-              wideExamCards[0],
-            ]),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 120,
-            child: _buildCardRow([
-              wideExamCards[1],
-              wideExamCards[2],
-            ]),
-          ),
+          for (var i = 0; i < wideExamCards.length; i += 2) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 120,
+              child: _buildCardRow(
+                wideExamCards.sublist(
+                  i,
+                  i + 2 > wideExamCards.length ? wideExamCards.length : i + 2,
+                ),
+              ),
+            ),
+          ],
         ],
       );
     }
 
+    final visibleCourseCards = _courseFeatureCards
+        .where((c) => _isHomeElementVisible(c.elementKey))
+        .toList();
     return Column(
       children: [
         _buildCurriculumCard(context, isWideScreen: true),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 120,
-          child: _buildCardRow([
-            _buildAccountCard(context),
-            _courseFeatureCards[0],
-          ]),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 120,
-          child: _buildCardRow([
-            _courseFeatureCards[1],
-            _courseFeatureCards[2],
-          ]),
-        ),
+        for (var i = 0; i < visibleCourseCards.length; i += 2) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 120,
+            child: _buildCardRow(
+              visibleCourseCards.sublist(
+                i,
+                i + 2 > visibleCourseCards.length
+                    ? visibleCourseCards.length
+                    : i + 2,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1184,43 +1216,46 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildNetNarrowLayout() {
+    final cards = _netFeatureCards
+        .where((c) => _isHomeElementVisible(c.elementKey))
+        .toList();
     return Column(
       children: [
         _buildLibraryCard(context, isWideScreen: false),
-        const SizedBox(height: 8),
-        ..._netFeatureCards.asMap().entries.expand((entry) {
-          final index = entry.key;
-          final card = entry.value;
-          return [
-            if (index > 0) const SizedBox(height: 8),
-            SizedBox(
-              height: 100,
-              child: _buildFeatureCard(
-                context,
-                card.title,
-                card.description,
-                card.icon,
-                card.color,
-                () {
-                  Haptics.selection();
-                  pushPathGuarded(context, card.route);
-                },
+        ...cards.map((card) {
+          return Column(
+            children: [
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 100,
+                child: _buildFeatureCard(
+                  context,
+                  card.title,
+                  card.description,
+                  card.icon,
+                  card.color,
+                  () {
+                    Haptics.selection();
+                    pushPathGuarded(context, card.route);
+                  },
+                ),
               ),
-            ),
-          ];
+            ],
+          );
         }),
       ],
     );
   }
 
   Widget _buildNetWideLayout() {
-    final cards = _netFeatureCards;
+    final cards = _netFeatureCards
+        .where((c) => _isHomeElementVisible(c.elementKey))
+        .toList();
     return Column(
       children: [
         _buildLibraryCard(context, isWideScreen: true),
-        const SizedBox(height: 8),
         for (var i = 0; i < cards.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 8),
+          const SizedBox(height: 8),
           SizedBox(
             height: 120,
             child: _buildCardRow(
@@ -1415,80 +1450,43 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildAccountCard(BuildContext context) {
-    return Card.filled(
-      shape: _noBorderShape,
-      child: InkWell(
-        onTap: () {
-          Haptics.selection();
-          pushPathGuarded(context, '/courses/account');
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.account_circle, size: 32, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '教务账户',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Builder(
-                builder: (context) {
-                  final service = serviceProvider.coursesService;
-                  final scheme = Theme.of(context).colorScheme;
+  Widget _buildHomeLoginStatus(BuildContext context) {
+    final service = serviceProvider.coursesService;
+    final scheme = Theme.of(context).colorScheme;
 
-                  if (service.isOnline && _userInfo != null) {
-                    return Text(
-                      '已作为${_userInfo!.userName}登录',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    );
-                  } else if (service.isPending) {
-                    return Row(
-                      children: [
-                        SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('处理中', style: TextStyle(fontSize: 14)),
-                      ],
-                    );
-                  } else if (service.hasError) {
-                    return Text(
-                      '登录可能已过期',
-                      style: TextStyle(fontSize: 14, color: scheme.error),
-                    );
-                  } else {
-                    return Text(
-                      '尚未登录教务账户',
-                      style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
+    if (service.isOnline && _userInfo != null) {
+      return Text(
+        '已作为${_userInfo!.userName}登录',
+        style: TextStyle(
+          fontSize: 14,
+          color: scheme.primary,
+          fontWeight: FontWeight.w500,
         ),
-      ),
-    );
+      );
+    } else if (service.isPending) {
+      return const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 8),
+          Text('处理中', style: TextStyle(fontSize: 14)),
+        ],
+      );
+    } else if (service.hasError) {
+      return Text(
+        '登录可能已过期',
+        style: TextStyle(fontSize: 14, color: scheme.error),
+      );
+    } else {
+      return Text(
+        '尚未登录教务账户',
+        style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+      );
+    }
   }
 }
 

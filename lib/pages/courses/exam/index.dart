@@ -3,6 +3,7 @@ import '/services/provider.dart';
 import '/types/courses.dart';
 import '/utils/app_bar.dart';
 import '/utils/haptic.dart';
+import '../account/ustb_byyt_sso.dart';
 
 class ExamPage extends StatefulWidget {
   const ExamPage({super.key});
@@ -45,6 +46,7 @@ class _ExamPageState extends State<ExamPage> {
   }
 
   Future<void> _refreshExams() async {
+    if (!await ensureCoursesLoggedIn(context) || !mounted) return;
     final service = _serviceProvider.coursesService;
 
     setState(() {

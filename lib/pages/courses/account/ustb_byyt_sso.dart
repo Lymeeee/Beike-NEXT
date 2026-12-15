@@ -6,6 +6,79 @@ import '/utils/login_dialog.dart';
 import '/utils/ustb_sso.dart';
 import '/types/courses.dart';
 
+Future<bool> ensureCoursesLoggedIn(BuildContext context) async {
+  final serviceProvider = ServiceProvider.instance;
+  if (serviceProvider.coursesService.isOnline) {
+    return true;
+  }
+
+  String? loginMethod;
+  String? loginCookie;
+  await showSsoLoginDialog(
+    context,
+    onLoginSuccess: (method, cookie) {
+      loginMethod = method;
+      loginCookie = cookie;
+    },
+  );
+
+  if (!serviceProvider.coursesService.isOnline) {
+    return false;
+  }
+
+  if (loginMethod != null) {
+    UserInfo? userInfo;
+    try {
+      userInfo = await serviceProvider.coursesService.getUserInfo();
+    } catch (_) {}
+
+    final existingData = serviceProvider.storeService
+        .getConfig<UserLoginIntegratedData>(
+          "course_account_data",
+          UserLoginIntegratedData.fromJson,
+        );
+
+    final updatedData = UserLoginIntegratedData(
+      user: userInfo ?? existingData?.user,
+      method: loginMethod,
+      cookie: loginCookie,
+      lastSmsPhone: existingData?.lastSmsPhone,
+    );
+    serviceProvider.storeService.putConfig<UserLoginIntegratedData>(
+      "course_account_data",
+      updatedData,
+    );
+  }
+
+  return true;
+}
+
+Future<void> logoutCoursesAccount() async {
+  final serviceProvider = ServiceProvider.instance;
+  await serviceProvider.coursesService.logout();
+
+  final existingData = serviceProvider.storeService
+      .getConfig<UserLoginIntegratedData>(
+        "course_account_data",
+        UserLoginIntegratedData.fromJson,
+      );
+
+  if (existingData != null && existingData.lastSmsPhone != null) {
+    final preservedData = UserLoginIntegratedData(
+      user: null,
+      method: null,
+      cookie: null,
+      lastSmsPhone: existingData.lastSmsPhone,
+    );
+    serviceProvider.storeService.putConfig<UserLoginIntegratedData>(
+      "course_account_data",
+      preservedData,
+    );
+  } else {
+    serviceProvider.storeService.delConfig("course_account_data");
+  }
+}
+
 Future<void> showSsoLoginDialog(
   BuildContext context, {
   Function(String method, String cookie)? onLoginSuccess,
