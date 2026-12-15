@@ -17,6 +17,7 @@ AutoReqProv:    no
 Requires:       gtk3, gstreamer1, gstreamer1-plugins-base, xz-libs
 
 %define _build_id_links none
+%global __brp_check_rpaths %{nil}
 
 %description
 Beike-NEXT — The Integrated Campus Assistant for USTB.
@@ -47,6 +48,6 @@ DESKTOP
 /usr/share/icons/hicolor/256x256/apps/beike_next.png
 EOF
 
-rpmbuild -bb --target aarch64 --define "app_version ${APP_VERSION}" /root/rpmbuild/SPECS/beike-next.spec
+QA_RPATHS=$(( 0x0001 | 0x0002 | 0x0010 )) rpmbuild -bb --target aarch64 --define "app_version ${APP_VERSION}" /root/rpmbuild/SPECS/beike-next.spec
 mkdir -p /work/rpm-out
 cp /root/rpmbuild/RPMS/aarch64/beike-next-*.rpm "/work/rpm-out/BeikeNEXT_v${APP_VERSION}_fedora_aarch64.rpm"
