@@ -41,6 +41,7 @@ class _CurriculumPageState extends State<CurriculumPage>
   List<ClassItem> _customCourses = [];
   /// 隐私模式：隐藏课表上的上课地点（仅本次进入页面有效）
   bool _hideLocations = false;
+  bool _autoLoginPrompted = false;
   late AnimationController _fadeAnimationController;
   late Animation<double> _fadeAnimation;
 
@@ -157,6 +158,15 @@ class _CurriculumPageState extends State<CurriculumPage>
         setState(() {
           _curriculumData = null;
           _errorMessage = null;
+        });
+      }
+      if (!_autoLoginPrompted) {
+        _autoLoginPrompted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted || _serviceProvider.coursesService.isOnline) return;
+          if (await ensureCoursesLoggedIn(context) && mounted) {
+            await _loadCurriculumFromCacheOrService();
+          }
         });
       }
       return;

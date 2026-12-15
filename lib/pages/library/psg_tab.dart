@@ -366,22 +366,34 @@ class _PsgTabState extends State<PsgTab> {
               Row(
                 children: [
                   Expanded(child: _sectionTitle(theme, '选择研修室')),
-                  FilledButton.tonalIcon(
-                    onPressed: _rooms.isEmpty
-                        ? null
-                        : () {
-                            Haptics.selection();
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PsgGrabPage(
-                                  service: widget.service,
-                                  rooms: _rooms,
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: '预填抢约',
+                    child: FilledButton.tonal(
+                      onPressed: _rooms.isEmpty
+                          ? null
+                          : () {
+                              Haptics.selection();
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PsgGrabPage(
+                                    service: widget.service,
+                                    rooms: _rooms,
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                    icon: const Icon(Icons.bolt, size: 18),
-                    label: const Text('预填抢约'),
+                              );
+                            },
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Icon(Icons.bolt, size: 18),
+                    ),
                   ),
                 ],
               ),
