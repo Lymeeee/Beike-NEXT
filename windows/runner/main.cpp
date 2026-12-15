@@ -11,17 +11,10 @@ std::wstring GetLocalizedAppTitle() {
   const WORD sub_lang = SUBLANGID(lang_id);
 
   if (primary_lang == LANG_CHINESE) {
-    switch (sub_lang) {
-      case SUBLANG_CHINESE_TRADITIONAL:
-      case SUBLANG_CHINESE_HONGKONG:
-      case SUBLANG_CHINESE_MACAU:
-        return L"\u5927\u8c9d\u6bbc";
-      default:
-        return L"\u5927\u8d1d\u58f3";
-    }
+    return L"\u5927\u8d1d\u58f3NEXT";
   }
 
-  return L"TheBeike";
+  return L"Beike NEXT";
 }
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,

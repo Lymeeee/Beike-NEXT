@@ -13,17 +13,15 @@ static const char* get_localized_app_title() {
     if (g_str_has_prefix(*lang, "zh_TW") ||
         g_str_has_prefix(*lang, "zh_HK") ||
         g_str_has_prefix(*lang, "zh_MO") ||
-        g_str_has_prefix(*lang, "zh_Hant")) {
-      return u8"\u5927\u8c9d\u6bbc";
-    }
-    if (g_str_has_prefix(*lang, "zh_CN") ||
+        g_str_has_prefix(*lang, "zh_Hant") ||
+        g_str_has_prefix(*lang, "zh_CN") ||
         g_str_has_prefix(*lang, "zh_SG") ||
         g_str_has_prefix(*lang, "zh_Hans")) {
-      return u8"\u5927\u8d1d\u58f3";
+      return u8"\u5927\u8d1d\u58f3NEXT";
     }
   }
 
-  return "TheBeike";
+  return "Beike NEXT";
 }
 
 struct _MyApplication {
