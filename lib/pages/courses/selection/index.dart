@@ -340,7 +340,7 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '为保障公平，本软件不设自动抢课功能，因此不对选课成功率作保证。选课事关重要，请及时登录本研一体查看课程选择是否正确，有无漏选错选。',
+              '我们不对选课成功率作保证。选课事关重要，请及时登录本研一体查看课程选择是否正确，有无漏选错选。',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
