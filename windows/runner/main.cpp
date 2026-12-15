@@ -8,7 +8,6 @@
 std::wstring GetLocalizedAppTitle() {
   const LANGID lang_id = GetUserDefaultUILanguage();
   const WORD primary_lang = PRIMARYLANGID(lang_id);
-  const WORD sub_lang = SUBLANGID(lang_id);
 
   if (primary_lang == LANG_CHINESE) {
     return L"\u5927\u8d1d\u58f3NEXT";
