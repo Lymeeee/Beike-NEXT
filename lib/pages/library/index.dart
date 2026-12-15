@@ -136,13 +136,27 @@ class _LibraryPageState extends State<LibraryPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PageAppBar(
-        title: '图书馆',
+        title: '自习选座',
         actions: [
           if (_service.isOnline)
-            IconButton(
-              onPressed: _logout,
-              icon: const Icon(Icons.logout),
-              tooltip: '退出登录',
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Tooltip(
+                message: '退出登录',
+                child: FilledButton(
+                  onPressed: _logout,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(40, 40),
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Icon(Icons.logout, size: 18),
+                ),
+              ),
             ),
         ],
       ),
