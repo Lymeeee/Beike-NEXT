@@ -7,7 +7,6 @@ import 'detail.dart';
 import 'common.dart';
 import 'filter.dart';
 import 'preselection_list.dart';
-import 'submit.dart';
 
 class CourseListPage extends StatefulWidget {
   final TermInfo termInfo;
@@ -597,90 +596,55 @@ class _CourseListPageState extends State<CourseListPage>
             animation: PreSelectionStore.instance,
             builder: (context, _) {
               final count = PreSelectionStore.instance.count;
-              return Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        Haptics.medium();
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                PreselectionListPage(termInfo: widget.termInfo),
-                          ),
-                        );
-                        if (mounted) _loadCourses();
-                      },
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52),
-                      ),
-                      icon: const Icon(Icons.playlist_add_check),
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            '预填单',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimary.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+              return FilledButton.icon(
+                onPressed: () async {
+                  Haptics.medium();
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          PreselectionListPage(termInfo: widget.termInfo),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton.tonalIcon(
-                    onPressed: count == 0
-                        ? null
-                        : () async {
-                            Haptics.medium();
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => CourseSubmitPage(
-                                  termInfo: widget.termInfo,
-                                ),
-                              ),
-                            );
-                            if (mounted) _loadCourses();
-                          },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 52),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    icon: const Icon(Icons.bolt),
-                    label: const Text(
-                      '暴力抢课',
+                  );
+                  if (mounted) _loadCourses();
+                },
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 52),
+                ),
+                icon: const Icon(Icons.playlist_add_check),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      '预填单',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onPrimary.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
