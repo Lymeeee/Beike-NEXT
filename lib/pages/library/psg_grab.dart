@@ -597,27 +597,55 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: FilledButton.tonalIcon(
                         onPressed: _setSystemAlarm,
-                        icon: const Icon(Icons.alarm_add, size: 18),
-                        label: const Text('设定闹钟 (提前5分)'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.alarm_add, size: 20),
+                        label: const Text(
+                          '提前五分钟\n闹钟提醒',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(height: 1.25),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.tonalIcon(
                         onPressed: _addCalendarReminder,
-                        icon: const Icon(Icons.calendar_month, size: 18),
-                        label: const Text('设定日历 (提前5分)'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.calendar_month, size: 20),
+                        label: const Text(
+                          '提前五分钟\n日历提醒',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(height: 1.25),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('自动开抢'),
