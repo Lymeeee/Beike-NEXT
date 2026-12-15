@@ -33,6 +33,11 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
   int _cooldownTotalSeconds = 0;
   bool _isSending = false;
 
+  bool _isParallelGrabbing = false;
+  bool _stopGrabRequested = false;
+  bool _autoRetry = false;
+  int _concurrencyCount = 1;
+
   final Map<String, _RequestStatus> _statuses = {};
   final Map<String, String> _errorMessages = {};
 
@@ -44,6 +49,7 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
 
   @override
   void dispose() {
+    _stopGrabRequested = true;
     _cooldownTicker?.cancel();
     super.dispose();
   }
@@ -119,6 +125,180 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
     if (mounted) setState(() => _isSending = false);
   }
 
+  Future<void> _startParallelGrab() async {
+    final courses = List.of(_store.courses);
+    if (courses.isEmpty || _isSending || _isParallelGrabbing) return;
+
+    setState(() {
+      _isParallelGrabbing = true;
+      _stopGrabRequested = false;
+      for (final course in courses) {
+        if (_statuses[course.uniqueKey] != _RequestStatus.success) {
+          _statuses[course.uniqueKey] = _RequestStatus.pending;
+          _errorMessages.remove(course.uniqueKey);
+        }
+      }
+    });
+
+    final workers = <Future<void>>[];
+    for (final course in courses) {
+      if (_statuses[course.uniqueKey] == _RequestStatus.success) continue;
+      for (int i = 0; i < _concurrencyCount; i++) {
+        workers.add(_runParallelWorker(course));
+      }
+    }
+
+    await Future.wait(workers);
+
+    if (mounted) {
+      setState(() {
+        _isParallelGrabbing = false;
+      });
+    }
+  }
+
+  Future<void> _runParallelWorker(CourseInfo course) async {
+    final key = course.uniqueKey;
+    while (mounted &&
+        !_stopGrabRequested &&
+        _statuses[key] != _RequestStatus.success) {
+      if (mounted) {
+        setState(() {
+          if (_statuses[key] != _RequestStatus.success) {
+            _statuses[key] = _RequestStatus.sending;
+            _errorMessages.remove(key);
+          }
+        });
+      }
+
+      try {
+        final success = await _serviceProvider.coursesService
+            .sendCourseSelection(widget.termInfo, course);
+        if (!mounted) return;
+        if (success) {
+          setState(() {
+            _statuses[key] = _RequestStatus.success;
+            _errorMessages.remove(key);
+          });
+          return;
+        } else {
+          setState(() {
+            if (_statuses[key] != _RequestStatus.success) {
+              _statuses[key] = _RequestStatus.failed;
+              _errorMessages[key] = '服务器未接受该选课请求';
+            }
+          });
+        }
+      } on CourseServiceException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          if (_statuses[key] != _RequestStatus.success) {
+            _statuses[key] = _RequestStatus.failed;
+            _errorMessages[key] = e.message;
+          }
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          if (_statuses[key] != _RequestStatus.success) {
+            _statuses[key] = _RequestStatus.failed;
+            _errorMessages[key] = '$e';
+          }
+        });
+      }
+
+      if (!_autoRetry || _stopGrabRequested) return;
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+  }
+
+  void _stopParallelGrab() {
+    Haptics.medium();
+    setState(() {
+      _stopGrabRequested = true;
+    });
+  }
+
+  Future<void> _showGrabSettingsDialog() async {
+    bool tempAutoRetry = _autoRetry;
+    int tempConcurrency = _concurrencyCount;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('抢课设置'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('自动重试'),
+                    value: tempAutoRetry,
+                    onChanged: (v) {
+                      Haptics.selection();
+                      setDialogState(() => tempAutoRetry = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('协程数量')),
+                      IconButton(
+                        onPressed: tempConcurrency > 1
+                            ? () {
+                                Haptics.selection();
+                                setDialogState(() => tempConcurrency--);
+                              }
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                      Text(
+                        '$tempConcurrency',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: tempConcurrency < 5
+                            ? () {
+                                Haptics.selection();
+                                setDialogState(() => tempConcurrency++);
+                              }
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('确定'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      setState(() {
+        _autoRetry = tempAutoRetry;
+        _concurrencyCount = tempConcurrency;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -159,7 +339,12 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
 
   Widget _buildLaunchPanel(List<CourseInfo> courses) {
     final scheme = Theme.of(context).colorScheme;
-    final canLaunch = courses.isNotEmpty && !_isSending && !_isCoolingDown;
+    final canLaunchSequential =
+        courses.isNotEmpty &&
+        !_isSending &&
+        !_isParallelGrabbing &&
+        !_isCoolingDown;
+    final canLaunchParallel = courses.isNotEmpty && !_isSending;
 
     final String label;
     if (_isSending) {
@@ -167,7 +352,7 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
     } else if (_isCoolingDown) {
       label = '冷却中 ${_cooldownRemainingSeconds}s';
     } else {
-      label = '按预填单快速选课';
+      label = '按序发起选课请求';
     }
 
     final double? progress;
@@ -190,7 +375,7 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton(
-            onPressed: canLaunch
+            onPressed: canLaunchSequential
                 ? () {
                     Haptics.heavy();
                     _startRequests();
@@ -211,6 +396,59 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
               child: LinearProgressIndicator(value: progress, minHeight: 4),
             ),
           ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                flex: 7,
+                child: FilledButton.tonalIcon(
+                  onPressed: !canLaunchParallel
+                      ? null
+                      : (_isParallelGrabbing
+                            ? _stopParallelGrab
+                            : () {
+                                Haptics.heavy();
+                                _startParallelGrab();
+                              }),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    backgroundColor: _isParallelGrabbing
+                        ? scheme.errorContainer
+                        : null,
+                    foregroundColor: _isParallelGrabbing
+                        ? scheme.onErrorContainer
+                        : null,
+                  ),
+                  icon: Icon(_isParallelGrabbing ? Icons.stop : Icons.bolt),
+                  label: Text(
+                    _isParallelGrabbing ? '停止抢课' : '并行抢课',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 3,
+                child: OutlinedButton.icon(
+                  onPressed: (_isSending || _isParallelGrabbing)
+                      ? null
+                      : () {
+                          Haptics.light();
+                          _showGrabSettingsDialog();
+                        },
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  icon: const Icon(Icons.settings, size: 18),
+                  label: const Text('设置'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -229,8 +467,8 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
       );
     }
 
-    // 发送过程中顺序即请求顺序，禁止拖动
-    if (_isSending) {
+    // 发送或抢课过程中顺序即请求顺序，禁止拖动
+    if (_isSending || _isParallelGrabbing) {
       return ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         itemCount: courses.length,
@@ -329,7 +567,7 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
               const SizedBox(width: 8),
               _buildStatusIndicator(status),
               IconButton(
-                onPressed: _isSending
+                onPressed: (_isSending || _isParallelGrabbing)
                     ? null
                     : () {
                         Haptics.light();
@@ -342,7 +580,7 @@ class _PreselectionListPageState extends State<PreselectionListPage> {
                 icon: const Icon(Icons.delete_outline),
                 tooltip: '移出预填单',
               ),
-              if (!_isSending)
+              if (!_isSending && !_isParallelGrabbing)
                 ReorderableDragStartListener(
                   index: index,
                   child: Padding(
