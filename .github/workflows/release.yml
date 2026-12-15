@@ -62,27 +62,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            python3 - <<'PY'
-import base64, os, re, sys
-raw = os.environ.get("KEYSTORE_BASE64", "")
-# Strip PEM headers/footers (e.g., Windows certutil -encode), quotes, BOM, and whitespace
-lines = [l for l in raw.splitlines() if not l.strip().startswith("-----")]
-s = "".join("".join(lines).split()).strip("\"'").lstrip("\ufeff")
-s = s.replace("-", "+").replace("_", "/")
-bad = sorted(set(re.findall(r"[^A-Za-z0-9+/=]", s)))
-if bad:
-    print(f"::error::KEYSTORE_BASE64 contains invalid non-base64 chars (len={len(s)}): {bad}", file=sys.stderr)
-    sys.exit(1)
-s += "=" * (-len(s) % 4)
-try:
-    data = base64.b64decode(s, validate=True)
-except Exception as e:
-    print(f"::error::KEYSTORE_BASE64 decode failed (len={len(s)}): {e}", file=sys.stderr)
-    sys.exit(1)
-with open("android/upload-keystore.jks", "wb") as f:
-    f.write(data)
-print(f"Decoded keystore: {len(data)} bytes")
-PY
+            python3 -c 'import base64, os; open("android/upload-keystore.jks", "wb").write(base64.b64decode("".join(os.environ["KEYSTORE_BASE64"].split())))'
             printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' "$KS_PASS" "$KEY_PASS" "$KEY_ALIAS" > android/key.properties
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             echo "::error::未配置 KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_PASSWORD / KEY_ALIAS，无法产出正式签名 APK"
