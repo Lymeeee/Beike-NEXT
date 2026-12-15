@@ -232,13 +232,11 @@ class _CourseSubmitPageState extends State<CourseSubmitPage>
   }
 
   void _initializeTasks() {
-    final selectionState = _serviceProvider.coursesService
-        .getCourseSelectionState();
     _tasks = [];
     _courseSuccessMap = {};
 
-    // Create multiple tasks per course
-    for (final course in selectionState.wantedCourses) {
+    // Create multiple tasks per course from PreSelectionStore
+    for (final course in PreSelectionStore.instance.courses) {
       final courseKey = course.uniqueKey;
       for (int i = 0; i < _concurrencyCount; i++) {
         _tasks.add(CourseSelectionTask(course: course));

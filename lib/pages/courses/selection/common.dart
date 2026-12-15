@@ -438,3 +438,47 @@ class CooldownHandler {
     action();
   }
 }
+
+/// 预填单（讲台级）：退出选课流程（选课入口页销毁）时清空
+class PreSelectionStore extends ChangeNotifier {
+  PreSelectionStore._();
+
+  static final PreSelectionStore instance = PreSelectionStore._();
+
+  final List<CourseInfo> _courses = [];
+
+  List<CourseInfo> get courses => List.unmodifiable(_courses);
+
+  int get count => _courses.length;
+
+  bool contains(String uniqueKey) =>
+      _courses.any((course) => course.uniqueKey == uniqueKey);
+
+  void toggle(CourseInfo course) {
+    if (contains(course.uniqueKey)) {
+      _courses.removeWhere((c) => c.uniqueKey == course.uniqueKey);
+    } else {
+      _courses.add(course);
+    }
+    notifyListeners();
+  }
+
+  void remove(String uniqueKey) {
+    _courses.removeWhere((course) => course.uniqueKey == uniqueKey);
+    notifyListeners();
+  }
+
+  /// 拖拽排序：修正 onReorder 的 newIndex 语义后落位
+  void reorder(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    final course = _courses.removeAt(oldIndex);
+    _courses.insert(newIndex, course);
+    notifyListeners();
+  }
+
+  void clear() {
+    if (_courses.isEmpty) return;
+    _courses.clear();
+    notifyListeners();
+  }
+}

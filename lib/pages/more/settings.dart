@@ -2,7 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '/pages/net/traffic/dial.dart';
+import 'dial.dart';
 import '/pages/cockpit/gate.dart';
 import '/services/electricity/service.dart';
 import '/services/provider.dart';
@@ -14,6 +14,7 @@ import '/utils/haptic.dart';
 import '/utils/meta_info.dart';
 import '/utils/navigation.dart';
 import '/types/courses.dart';
+import '../courses/account/ustb_byyt_sso.dart';
 import 'update_dialog.dart';
 
 class _AccentPreset {
@@ -139,6 +140,10 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
             const SizedBox(height: 16),
           ],
           _buildHapticToggle(),
+          const SizedBox(height: 16),
+          _buildHomeElementsTile(),
+          const SizedBox(height: 16),
+          _buildCoursesLogoutTile(),
           const SizedBox(height: 24),
           if (Platform.isAndroid && _isIgnoringBatteryOptimization != true) ...[
             _buildBatteryOptimizationTile(),
@@ -829,6 +834,201 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHomeElementsTile() {
+    return Card.filled(
+      shape: _noBorderShape,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '自定义首页元素',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '选择在首页显示的功能入口卡片',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            FilledButton.tonalIcon(
+              onPressed: () {
+                Haptics.light();
+                _showHomeElementsDialog();
+              },
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('设置'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showHomeElementsDialog() async {
+    final existing = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    final hidden = Set<String>.from(existing?.hiddenHomeElements ?? const []);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('自定义首页元素'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: AppSettings.homeElements.map((item) {
+                      final isChecked =
+                          item.locked || !hidden.contains(item.key);
+                      return CheckboxListTile(
+                        value: isChecked,
+                        title: Text(item.label),
+                        subtitle: item.locked
+                            ? const Text('必选，不可取消')
+                            : null,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        onChanged: item.locked
+                            ? null
+                            : (checked) {
+                                Haptics.selection();
+                                setDialogState(() {
+                                  if (checked == true) {
+                                    hidden.remove(item.key);
+                                  } else {
+                                    hidden.add(item.key);
+                                  }
+                                });
+                              },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('确定'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+    final current = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    final updated = (current ?? AppSettings.defaultSettings).copyWith(
+      hiddenHomeElements: hidden.toList(),
+    );
+    _serviceProvider.storeService.putPref<AppSettings>('app_settings', updated);
+    _serviceProvider.notifySettingsChanged();
+    setState(() {});
+  }
+
+  Widget _buildCoursesLogoutTile() {
+    final isOnline = _serviceProvider.coursesService.isOnline;
+    return Card.filled(
+      shape: _noBorderShape,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '退出本研一体登录',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isOnline ? '当前已登录本研一体教务系统' : '当前未登录教务系统',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            FilledButton.tonalIcon(
+              onPressed: isOnline
+                  ? () {
+                      Haptics.light();
+                      _confirmLogoutCourses();
+                    }
+                  : null,
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('退出'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogoutCourses() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('确认退出登录'),
+        content: const Text('是否确认退出当前本研一体教务账户？'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Haptics.light();
+              Navigator.of(dialogContext).pop(false);
+            },
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Haptics.medium();
+              Navigator.of(dialogContext).pop(true);
+            },
+            child: const Text('确认'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout != true || !mounted) return;
+    await logoutCoursesAccount();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已退出本研一体登录')),
     );
   }
 

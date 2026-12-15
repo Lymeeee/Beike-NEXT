@@ -1,0 +1,272 @@
+name: Release Builds
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build (default: all)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+          - macos
+          - windows
+          - linux_arm64_rpm
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.41.4
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: get
+        run: |
+          echo "version=$(grep '^version:' pubspec.yaml | sed 's/version://; s/+.*//' | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+  android:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'android'
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Prepare signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/upload-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' "$KS_PASS" "$KEY_PASS" "$KEY_ALIAS" > android/key.properties
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "::error::未配置 KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_PASSWORD / KEY_ALIAS，无法产出正式签名 APK"
+            exit 1
+          else
+            echo "::warning::未配置签名 Secrets，生成临时调试密钥用于 CI 验证构建"
+            keytool -genkeypair -v -keystore android/upload-keystore.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 1000 -dname "CN=Debug,O=BeikeNEXT,C=CN"
+            printf 'storePassword=android\nkeyPassword=android\nkeyAlias=androiddebugkey\nstoreFile=upload-keystore.jks\n' > android/key.properties
+          fi
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk "BeikeNEXT_v${{ needs.version.outputs.version }}_android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: BeikeNEXT_v*_android.apk
+
+  ios:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios'
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ipa --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          cd build/ios/archive
+          mkdir -p Payload
+          ditto Runner.xcarchive/Products/Applications/Runner.app Payload/Runner.app
+          zip -qry "$GITHUB_WORKSPACE/BeikeNEXT_v${{ needs.version.outputs.version }}_ios_unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: BeikeNEXT_v*_ios_unsigned.ipa
+
+  macos:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Install create-dmg
+        run: brew install create-dmg
+      - name: Create DMG
+        run: |
+          STAGE="$RUNNER_TEMP/dmg-src"
+          mkdir -p "$STAGE"
+          ditto "build/macos/Build/Products/Release/Beike NEXT.app" "$STAGE/Beike NEXT.app"
+          printf '%s\n' \
+            '安装方法：' \
+            '1. 将 Beike NEXT 图标拖入右侧的 Applications（应用程序）文件夹完成安装。' \
+            '' \
+            '首次打开提示“无法验证开发者”时：' \
+            '· 在“访达”中右键点击 Beike NEXT，选择“打开”，再确认“打开”；' \
+            '· 或前往“系统设置 → 隐私与安全性”点击“仍要打开”。' \
+            '' \
+            '卸载：将 Beike NEXT 从“应用程序”文件夹拖入废纸篓即可。' \
+            > "$STAGE/安装说明.txt"
+          OUT="$GITHUB_WORKSPACE/BeikeNEXT_v${{ needs.version.outputs.version }}_macos.dmg"
+          rm -f "$OUT"
+          set +e
+          create-dmg \
+            --volname "Beike NEXT" \
+            --window-pos 200 120 \
+            --window-size 660 400 \
+            --icon-size 128 \
+            --icon "Beike NEXT.app" 180 170 \
+            --hide-extension "Beike NEXT.app" \
+            --app-drop-link 480 170 \
+            "$OUT" \
+            "$STAGE"
+          STATUS=$?
+          set -e
+          if [ ! -f "$OUT" ]; then
+            echo "create-dmg 未能生成 DMG（exit $STATUS）"
+            exit 1
+          fi
+          echo "create-dmg exit=$STATUS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: BeikeNEXT_v*_macos.dmg
+
+  windows:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows'
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ needs.version.outputs.version }}" "windows\packaging\packaging.iss"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: dist/BeikeNEXT-*-Windows.exe
+
+  linux_arm64_rpm:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'linux_arm64_rpm'
+    needs: version
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Install Linux build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Package Fedora aarch64 RPM
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/rpm-out"
+          docker run --rm \
+            -e APP_VERSION="$APP_VERSION" \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work \
+            fedora:41 bash -euxc '
+              dnf install -y rpm-build
+              mkdir -p /root/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+              sed 's/^[[:space:]]*//' > /root/rpmbuild/SPECS/beike-next.spec <<EOF
+              Name:           beike-next
+              Version:        %{app_version}
+              Release:        1%{?dist}
+              Summary:        The Integrated Campus Assistant for USTB
+              License:        GPL-3.0-or-later
+              URL:            https://github.com/lymeeee/Beike-NEXT
+              AutoReqProv:    no
+              Requires:       gtk3, gstreamer1, gstreamer1-plugins-base, xz-libs
+
+              %define _build_id_links none
+
+              %description
+              Beike-NEXT — The Integrated Campus Assistant for USTB.
+
+              %install
+              mkdir -p %{buildroot}/opt/beike-next
+              cp -a /work/build/linux/arm64/release/bundle/. %{buildroot}/opt/beike-next/
+              mkdir -p %{buildroot}/usr/bin
+              ln -s /opt/beike-next/beike_next %{buildroot}/usr/bin/beike_next
+              mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
+              cp /work/assets/icons/app_icon.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/beike_next.png
+              mkdir -p %{buildroot}/usr/share/applications
+              sed 's/^[[:space:]]*//' > %{buildroot}/usr/share/applications/beike_next.desktop <<DESKTOP
+              [Desktop Entry]
+              Name=Beike NEXT
+              Comment=The Integrated Campus Assistant for USTB
+              Exec=/usr/bin/beike_next
+              Icon=beike_next
+              Type=Application
+              Categories=Education;Utility;
+              Terminal=false
+              DESKTOP
+
+              %files
+              /opt/beike-next
+              /usr/bin/beike_next
+              /usr/share/applications/beike_next.desktop
+              /usr/share/icons/hicolor/256x256/apps/beike_next.png
+              EOF
+              rpmbuild -bb --target aarch64 --define "app_version $APP_VERSION" /root/rpmbuild/SPECS/beike-next.spec
+              cp /root/rpmbuild/RPMS/aarch64/beike-next-*.rpm "/work/rpm-out/BeikeNEXT_v${APP_VERSION}_fedora_aarch64.rpm"
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-arm64-rpm
+          path: rpm-out/BeikeNEXT_v*_fedora_aarch64.rpm
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, android, ios, macos, windows, linux_arm64_rpm]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

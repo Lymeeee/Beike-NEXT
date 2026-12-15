@@ -3,6 +3,7 @@ import '/services/provider.dart';
 import '/types/courses.dart';
 import '/utils/app_bar.dart';
 import '/utils/haptic.dart';
+import '../account/ustb_byyt_sso.dart';
 
 class GradePage extends StatefulWidget {
   const GradePage({super.key});
@@ -48,6 +49,7 @@ class _GradePageState extends State<GradePage> {
   }
 
   Future<void> _refreshGrades() async {
+    if (!await ensureCoursesLoggedIn(context) || !mounted) return;
     final service = _serviceProvider.coursesService;
 
     setState(() {

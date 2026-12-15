@@ -5,7 +5,7 @@ import '/types/preferences.dart';
 import '/utils/app_bar.dart';
 import '/services/widget_updater.dart';
 import '/utils/haptic.dart';
-import '/utils/navigation.dart';
+import '../account/ustb_byyt_sso.dart';
 import 'common.dart';
 import 'table.dart';
 import 'custom_course_dialog.dart';
@@ -407,9 +407,11 @@ class _CurriculumPageState extends State<CurriculumPage>
                   padding: EdgeInsets.only(right: 8.0),
                   child: Icon(Icons.login, size: 64, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-                onPressed: () {
+                onPressed: () async {
                   Haptics.selection();
-                  pushPathGuarded(context, '/courses/account');
+                  if (await ensureCoursesLoggedIn(context) && mounted) {
+                    await _loadCurriculumFromCacheOrService();
+                  }
                 },
               ),
               const SizedBox(height: 16),
@@ -588,6 +590,7 @@ class _CurriculumPageState extends State<CurriculumPage>
   }
 
   Future<void> _refreshCurriculumData() async {
+    if (!await ensureCoursesLoggedIn(context) || !mounted) return;
     final cachedData = _serviceProvider.storeService
         .getConfig<CurriculumIntegratedData>(
       "curriculum_data",

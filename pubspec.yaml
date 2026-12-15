@@ -38,7 +38,6 @@ dependencies:
   path_provider: ^2.1.5
   ustb_sso: ^1.1.0
   crypto: ^3.0.7
-  fl_chart: ^1.2.0
   package_info_plus: ^10.1.0
   device_info_plus: ^13.1.0
   url_launcher: ^6.3.2
@@ -46,6 +45,7 @@ dependencies:
   cookie_jar: ^4.0.9
   dynamic_color: ^1.7.0
   pointycastle: ^3.9.1
+  lunar: ^1.7.8
   audioplayers: ^6.0.0
 
 dev_dependencies:

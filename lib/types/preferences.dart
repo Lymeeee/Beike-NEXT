@@ -185,6 +185,29 @@ class AppSettings extends BaseDataClass {
   bool hapticFeedbackEnabled;
   bool examMode;
   bool cockpitMode;
+  List<String> hiddenHomeElements;
+
+  static const String homeElementCurriculum = 'curriculum';
+  static const String homeElementExam = 'exam';
+  static const String homeElementCoursesSelection = 'courses_selection';
+  static const String homeElementCoursesGrade = 'courses_grade';
+  static const String homeElementLibrary = 'library';
+  static const String homeElementEmptyClassroom = 'net_empty_classroom';
+  static const String homeElementNetDashboard = 'net_dashboard';
+  static const String homeElementPomodoro = 'pomodoro';
+  static const String homeElementWebVpn = 'net_webvpn';
+
+  static const List<({String key, String label, bool locked})> homeElements = [
+    (key: homeElementCurriculum, label: '课表', locked: true),
+    (key: homeElementExam, label: '考试', locked: true),
+    (key: homeElementCoursesSelection, label: '选课', locked: false),
+    (key: homeElementCoursesGrade, label: '成绩', locked: false),
+    (key: homeElementLibrary, label: '自习选座', locked: true),
+    (key: homeElementEmptyClassroom, label: '无课教室', locked: false),
+    (key: homeElementNetDashboard, label: '网络服务', locked: false),
+    (key: homeElementPomodoro, label: '专注时刻', locked: false),
+    (key: homeElementWebVpn, label: 'WebVPN', locked: false),
+  ];
 
   AppSettings({
     required this.themeMode,
@@ -194,6 +217,7 @@ class AppSettings extends BaseDataClass {
     this.hapticFeedbackEnabled = true,
     this.examMode = false,
     this.cockpitMode = true,
+    this.hiddenHomeElements = const [],
   });
 
   /// 两个颜色字段可为空且需要"显式清空"语义，用哨兵区分"未传"与"传 null"
@@ -207,6 +231,7 @@ class AppSettings extends BaseDataClass {
     bool? hapticFeedbackEnabled,
     bool? examMode,
     bool? cockpitMode,
+    List<String>? hiddenHomeElements,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -220,6 +245,7 @@ class AppSettings extends BaseDataClass {
       hapticFeedbackEnabled: hapticFeedbackEnabled ?? this.hapticFeedbackEnabled,
       examMode: examMode ?? this.examMode,
       cockpitMode: cockpitMode ?? this.cockpitMode,
+      hiddenHomeElements: hiddenHomeElements ?? this.hiddenHomeElements,
     );
   }
 
@@ -239,6 +265,7 @@ class AppSettings extends BaseDataClass {
     'hapticFeedbackEnabled': hapticFeedbackEnabled,
     'examMode': examMode,
     'cockpitMode': cockpitMode,
+    'hiddenHomeElements': hiddenHomeElements,
   };
 
   static final AppSettings defaultSettings = AppSettings(

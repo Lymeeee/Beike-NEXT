@@ -3,7 +3,7 @@ import 'package:auto_route/auto_route.dart';
 import '/types/courses.dart';
 import '/types/base.dart';
 import '/utils/haptic.dart';
-import '/utils/navigation.dart';
+import '../account/ustb_byyt_sso.dart';
 
 String formatCacheTime(BaseDataClass cachedData) {
   final time = cachedData.$lastUpdateTime!;
@@ -275,9 +275,9 @@ class _ChooseLatestCardState extends State<ChooseLatestCard> {
                         color: Theme.of(context).colorScheme.onSecondaryContainer,
                         size: 24,
                       ),
-                      onPressed: () {
+                      onPressed: () async {
                         Haptics.selection();
-                        pushPathGuarded(context, '/courses/account');
+                        await ensureCoursesLoggedIn(context);
                       },
                     ),
                     const SizedBox(width: 8),
