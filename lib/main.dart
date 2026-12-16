@@ -188,7 +188,7 @@ class _MainState extends State<Main> {
     return ThemeData(
       colorScheme: colorScheme,
       fontFamily: 'AdwaitaSans',
-      fontFamilyFallback: const ['MiSans'],
+      fontFamilyFallback: const ['IBMPlexSansSC'],
       useMaterial3: true,
       // AppBar
       appBarTheme: AppBarTheme(
