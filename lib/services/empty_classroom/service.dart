@@ -174,7 +174,9 @@ class EmptyClassroomService extends ChangeNotifier {
           .map((j) => Building.fromJson(j as Map<String, dynamic>))
           .toList();
       if (_buildings.isNotEmpty && _selectedBuildingId == null) {
-        _selectedBuildingId = _buildings.first.id;
+        final preferred = _buildings.where((b) => b.name == '教学楼').firstOrNull ??
+            _buildings.where((b) => b.name.contains('教学楼')).firstOrNull;
+        _selectedBuildingId = (preferred ?? _buildings.first).id;
       }
     }
   }

@@ -136,7 +136,7 @@ class _LibraryPageState extends State<LibraryPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PageAppBar(
-        title: '自习选座',
+        title: '座位预约',
         actions: [
           if (_service.isOnline)
             Padding(

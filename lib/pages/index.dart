@@ -133,7 +133,7 @@ class _HomePageState extends State<HomePage>
 
   late final _FeatureCardConfig _libraryCard = _FeatureCardConfig(
     elementKey: AppSettings.homeElementLibrary,
-    title: '自习选座',
+    title: '座位预约',
     description: '图书馆座位与研修室预约',
     icon: Icons.local_library,
     color: (c) => Theme.of(c).colorScheme.primary,
@@ -454,7 +454,7 @@ class _HomePageState extends State<HomePage>
           children: [
             SizedBox(height: MediaQuery.of(context).padding.top + 48),
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 '欢迎回来',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
@@ -462,7 +462,7 @@ class _HomePageState extends State<HomePage>
             ),
             const SizedBox(height: 8),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 _todayText(DateTime.now()),
                 style: TextStyle(
@@ -473,13 +473,13 @@ class _HomePageState extends State<HomePage>
             ),
             const SizedBox(height: 8),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _buildHomeLoginStatus(context),
             ),
             if (_electricity != null) ...[
               const SizedBox(height: 8),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   '剩余电量 ${_electricity!.remain} kWh',
                   style: TextStyle(

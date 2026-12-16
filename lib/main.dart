@@ -254,6 +254,16 @@ class _MainState extends State<Main> {
           }
           return colorScheme.surfaceContainerHighest;
         }),
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colorScheme.onPrimaryContainer;
+            }
+            return colorScheme.onSurfaceVariant;
+          }),
+        ),
+        secondaryLabelStyle: TextStyle(color: colorScheme.onPrimaryContainer),
+        checkmarkColor: colorScheme.onPrimaryContainer,
       ),
       // Progress indicators
       progressIndicatorTheme: ProgressIndicatorThemeData(
