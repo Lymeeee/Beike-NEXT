@@ -288,6 +288,10 @@ class _MainState extends State<Main> {
           return colorScheme.surfaceContainerHighest;
         }),
         labelStyle: TextStyle(
+          fontFamily: 'AdwaitaSans',
+          fontFamilyFallback: const ['IBMPlexSansSC'],
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
           color: WidgetStateColor.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return colorScheme.onPrimaryContainer;
@@ -295,7 +299,13 @@ class _MainState extends State<Main> {
             return colorScheme.onSurfaceVariant;
           }),
         ),
-        secondaryLabelStyle: TextStyle(color: colorScheme.onPrimaryContainer),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: 'AdwaitaSans',
+          fontFamilyFallback: const ['IBMPlexSansSC'],
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onPrimaryContainer,
+        ),
         checkmarkColor: colorScheme.onPrimaryContainer,
       ),
       // Progress indicators
