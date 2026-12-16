@@ -225,10 +225,43 @@ class ServiceProvider extends ChangeNotifier {
       }
       // Other methods: do nothing, remain logged out
     } catch (e) {
+      if (_isSessionExpiredError(e)) {
+        await _clearExpiredCoursesAccount();
+      }
       // On any exception, remain logged out, auto-login should be silent
       if (kDebugMode) {
         print('Auto-login failed: $e');
       }
+    }
+  }
+
+  bool _isSessionExpiredError(Object error) {
+    if (error is CourseServiceNetworkError) {
+      return error.message.contains('HTTP 302') ||
+          error.message.contains('HTTP 401');
+    }
+    return false;
+  }
+
+  Future<void> _clearExpiredCoursesAccount() async {
+    await _coursesService.logout();
+
+    final existing = _storeService.getConfig<UserLoginIntegratedData>(
+      "course_account_data",
+      UserLoginIntegratedData.fromJson,
+    );
+    if (existing != null && existing.lastSmsPhone != null) {
+      _storeService.putConfig<UserLoginIntegratedData>(
+        "course_account_data",
+        UserLoginIntegratedData(
+          user: null,
+          method: null,
+          cookie: null,
+          lastSmsPhone: existing.lastSmsPhone,
+        ),
+      );
+    } else {
+      _storeService.delConfig("course_account_data");
     }
   }
 

@@ -199,7 +199,7 @@ class _ReservationsTabState extends State<ReservationsTab> {
             Builder(builder: (_) {
               final title = [item.kindLabel, item.place]
                   .where((s) => s.isNotEmpty)
-                  .join(' · ');
+                  .join(' ');
               return Text(
                 title.isEmpty ? '（地点未知）' : title,
                 style:

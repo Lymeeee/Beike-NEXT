@@ -54,6 +54,14 @@ class WidgetUpdater {
     _channel.invokeMethod('updateThemeColors', colors);
   }
 
+  Future<void> updateFontScale(int percent) async {
+    try {
+      await _channel.invokeMethod('updateFontScale', {'percent': percent});
+    } on MissingPluginException {
+      // Non-Android platforms do not implement this channel method.
+    }
+  }
+
   void updateHoliday() {
     final payload = <String, dynamic>{
       'hasData': true,

@@ -393,7 +393,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
                       const SizedBox(height: 2),
                       Text(
                         '${item.term.year} 学年 第${item.term.season}学期'
-                        ' · ${item.classes.length} 门课程',
+                        ' ${item.classes.length} 门课程',
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,

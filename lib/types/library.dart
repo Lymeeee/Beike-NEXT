@@ -318,7 +318,7 @@ abstract class LibzwResvStatus {
     if (parts.isEmpty && (status & active) != 0) parts.add('已生效');
     if (parts.isEmpty && (status & auditPassed) != 0) parts.add('未开始');
     if (parts.isEmpty && (status & pending) != 0) parts.add('待生效');
-    return parts.isEmpty ? '未知状态' : parts.join('·');
+    return parts.isEmpty ? '未知状态' : parts.join(' ');
   }
 }
 

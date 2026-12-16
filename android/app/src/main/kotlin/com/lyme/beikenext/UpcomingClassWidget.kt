@@ -7,11 +7,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,6 +22,7 @@ class UpcomingClassWidget : AppWidgetProvider() {
         private const val PREFS_NAME = "com.lyme.beikenext.widget"
         private const val KEY_LEGACY = "upcoming_class_data"
         private const val KEY_FULL_DATA = "curriculum_full_data"
+        private const val KEY_FONT_SCALE = "widget_font_scale_percent"
         private const val REFRESH_INTERVAL_MS = 5 * 60 * 1000L
         private const val ACTION_AUTO_REFRESH = "com.lyme.beikenext.AUTO_REFRESH"
 
@@ -48,54 +48,23 @@ class UpcomingClassWidget : AppWidgetProvider() {
                 .apply()
         }
 
-        // 主题色由 Flutter 侧下发，形如 {角色: [浅色, 深色]}；没下发过就沿用 XML 里的默认色
-        fun saveThemeColors(context: Context, colors: Map<*, *>) {
-            val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            for ((role, value) in colors) {
-                val pair = value as? List<*> ?: continue
-                val light = (pair.getOrNull(0) as? Number)?.toInt() ?: continue
-                val dark = (pair.getOrNull(1) as? Number)?.toInt() ?: continue
-                editor.putInt("theme_${role}_light", light)
-                editor.putInt("theme_${role}_dark", dark)
-            }
-            editor.apply()
+        fun saveFontScale(context: Context, percent: Int) {
+            val clamped = percent.coerceIn(60, 160)
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_FONT_SCALE, clamped)
+                .apply()
         }
 
-        private fun isNight(context: Context): Boolean {
-            val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            return mode == Configuration.UI_MODE_NIGHT_YES
-        }
-
-        private fun themeColor(context: Context, role: String): Int? {
+        private fun applyFontScale(context: Context, views: RemoteViews) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val key = "theme_${role}_" + if (isNight(context)) "dark" else "light"
-            return if (prefs.contains(key)) prefs.getInt(key, 0) else null
-        }
-
-        // 背景是圆角 shape，只能靠 backgroundTint 换色，而 RemoteViews.setColorInt
-        // 要到 Android 12 才有，低版本继续用 XML 里的默认背景；
-        // 文字色走 setTextColor，各版本通用
-        private fun applyThemeColors(context: Context, views: RemoteViews) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                themeColor(context, "background")?.let {
-                    views.setColorStateList(
-                        R.id.widget_container,
-                        "setBackgroundTintList",
-                        ColorStateList.valueOf(it),
-                    )
-                }
-            }
-            themeColor(context, "textPrimary")?.let {
-                views.setTextColor(R.id.class_name_text, it)
-            }
-            themeColor(context, "textSecondary")?.let {
-                views.setTextColor(R.id.label_text, it)
-                views.setTextColor(R.id.time_text, it)
-            }
-            themeColor(context, "textTertiary")?.let {
-                views.setTextColor(R.id.location_text, it)
-                views.setTextColor(R.id.teacher_text, it)
-            }
+            val percent = prefs.getInt(KEY_FONT_SCALE, 100).coerceIn(60, 160)
+            val scale = percent / 100f
+            views.setTextViewTextSize(R.id.label_text, TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(R.id.class_name_text, TypedValue.COMPLEX_UNIT_SP, 15f * scale)
+            views.setTextViewTextSize(R.id.location_text, TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(R.id.teacher_text, TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(R.id.time_text, TypedValue.COMPLEX_UNIT_SP, 12f * scale)
         }
 
         fun isHolidayMode(context: Context): Boolean {
@@ -276,7 +245,7 @@ class UpcomingClassWidget : AppWidgetProvider() {
 
         private fun buildRemoteViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_upcoming_class)
-            applyThemeColors(context, views)
+            applyFontScale(context, views)
             fillContent(context, views)
             return views
         }

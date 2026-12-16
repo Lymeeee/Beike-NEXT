@@ -217,7 +217,7 @@ class CockpitClockPane extends StatelessWidget {
             SizedBox(height: metrics.compact ? 6 : 12),
             Text(
               metrics.compact && weekIndex != null
-                  ? '${now.month}月${now.day}日 ${weekdayLabel(now.weekday)} · 第$weekIndex周'
+                  ? '${now.month}月${now.day}日 ${weekdayLabel(now.weekday)} 第$weekIndex周'
                   : '${now.month}月${now.day}日 ${weekdayLabel(now.weekday)}',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -413,7 +413,7 @@ class _CockpitClassTile extends StatelessWidget {
                         [
                           ...metaParts,
                           if (names.length > 1) '冲突',
-                        ].join(' · '),
+                        ].join(' '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -586,7 +586,7 @@ class _CockpitReservationTile extends StatelessWidget {
     final place = [
       if (r.kindLabel.isNotEmpty) r.kindLabel,
       if (roomText.isNotEmpty) roomText,
-    ].join(' · ');
+    ].join(' ');
     final timeRange =
         '${formatHhmm(TimeOfDay.fromDateTime(r.begin!))}-'
         '${formatHhmm(TimeOfDay.fromDateTime(r.end!))}';

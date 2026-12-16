@@ -110,7 +110,7 @@ class NetBillHistorySection extends StatelessWidget {
             )
           else ...[
             Text(
-              '${(flowMb / 1024).toStringAsFixed(2)} GB · '
+              '${(flowMb / 1024).toStringAsFixed(2)} GB '
               '¥${fee.toStringAsFixed(2)}',
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,

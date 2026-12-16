@@ -85,7 +85,7 @@ class _FamilyCurriculumViewPageState extends State<FamilyCurriculumViewPage> {
                       const SizedBox(height: 4),
                       Text(
                         '${term.year} 学年 第${term.season}学期'
-                        ' · 共 ${_data.allClasses.length} 门课程',
+                        ' 共 ${_data.allClasses.length} 门课程',
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,

@@ -186,6 +186,7 @@ class AppSettings extends BaseDataClass {
   bool examMode;
   bool cockpitMode;
   List<String> hiddenHomeElements;
+  int widgetFontScalePercent;
 
   static const String homeElementCurriculum = 'curriculum';
   static const String homeElementExam = 'exam';
@@ -202,7 +203,7 @@ class AppSettings extends BaseDataClass {
     (key: homeElementExam, label: '考试', locked: true),
     (key: homeElementCoursesSelection, label: '选课', locked: false),
     (key: homeElementCoursesGrade, label: '成绩', locked: false),
-    (key: homeElementLibrary, label: '自习选座', locked: true),
+    (key: homeElementLibrary, label: '自习选座', locked: false),
     (key: homeElementEmptyClassroom, label: '无课教室', locked: false),
     (key: homeElementNetDashboard, label: '网络服务', locked: false),
     (key: homeElementPomodoro, label: '专注时刻', locked: false),
@@ -218,6 +219,7 @@ class AppSettings extends BaseDataClass {
     this.examMode = false,
     this.cockpitMode = true,
     this.hiddenHomeElements = const [],
+    this.widgetFontScalePercent = 100,
   });
 
   /// 两个颜色字段可为空且需要"显式清空"语义，用哨兵区分"未传"与"传 null"
@@ -232,6 +234,7 @@ class AppSettings extends BaseDataClass {
     bool? examMode,
     bool? cockpitMode,
     List<String>? hiddenHomeElements,
+    int? widgetFontScalePercent,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -246,6 +249,8 @@ class AppSettings extends BaseDataClass {
       examMode: examMode ?? this.examMode,
       cockpitMode: cockpitMode ?? this.cockpitMode,
       hiddenHomeElements: hiddenHomeElements ?? this.hiddenHomeElements,
+      widgetFontScalePercent:
+          widgetFontScalePercent ?? this.widgetFontScalePercent,
     );
   }
 
@@ -266,6 +271,7 @@ class AppSettings extends BaseDataClass {
     'examMode': examMode,
     'cockpitMode': cockpitMode,
     'hiddenHomeElements': hiddenHomeElements,
+    'widgetFontScalePercent': widgetFontScalePercent,
   };
 
   static final AppSettings defaultSettings = AppSettings(

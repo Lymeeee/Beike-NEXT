@@ -79,6 +79,8 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) =>
                 ?.map((e) => e as String)
                 .toList() ??
             const [],
+        widgetFontScalePercent:
+            (json['widgetFontScalePercent'] as num?)?.toInt() ?? 100,
       )
       ..$lastUpdateTime = _$JsonConverterFromJson<String, DateTime>(
         json[r'$lastUpdateTime'],
@@ -99,6 +101,7 @@ Map<String, dynamic> _$AppSettingsToJson(AppSettings instance) =>
       'examMode': instance.examMode,
       'cockpitMode': instance.cockpitMode,
       'hiddenHomeElements': instance.hiddenHomeElements,
+      'widgetFontScalePercent': instance.widgetFontScalePercent,
     };
 
 const _$ThemeModeEnumMap = {

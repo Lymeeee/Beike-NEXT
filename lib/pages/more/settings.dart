@@ -135,6 +135,10 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
           const SizedBox(height: 16),
           _buildHolidayToggle(),
           const SizedBox(height: 16),
+          if (Platform.isAndroid) ...[
+            _buildWidgetFontScaleSlider(),
+            const SizedBox(height: 16),
+          ],
           if (CockpitGate.isSupportedPlatform) ...[
             _buildCockpitToggle(),
             const SizedBox(height: 16),
@@ -528,6 +532,78 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 Haptics.selection();
                 _setHolidayMode(value);
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  int _getWidgetFontScalePercent() {
+    final prefs = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    return (prefs?.widgetFontScalePercent ?? 100).clamp(60, 160);
+  }
+
+  void _setWidgetFontScalePercent(int percent) {
+    final clamped = percent.clamp(60, 160);
+    final existing = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    final updated = (existing ?? AppSettings.defaultSettings)
+        .copyWith(widgetFontScalePercent: clamped);
+    _serviceProvider.storeService.putPref<AppSettings>(
+      'app_settings',
+      updated,
+    );
+    WidgetUpdater().updateFontScale(clamped);
+    setState(() {});
+  }
+
+  Widget _buildWidgetFontScaleSlider() {
+    final percent = _getWidgetFontScalePercent();
+    final theme = Theme.of(context);
+
+    return Card.filled(
+      shape: _noBorderShape,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '小组件字体大小',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$percent%',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '按百分比缩放桌面小组件文字（默认 100%）',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Slider(
+              value: percent.toDouble(),
+              min: 60,
+              max: 160,
+              divisions: 20,
+              label: '$percent%',
+              onChanged: (v) => _setWidgetFontScalePercent(v.round()),
             ),
           ],
         ),
