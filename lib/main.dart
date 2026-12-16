@@ -78,7 +78,6 @@ class _MainState extends State<Main> {
   CachedDynamicScheme? _cachedDynamicScheme;
   ColorScheme? _cachedLightScheme;
   ColorScheme? _cachedDarkScheme;
-  String? _pushedWidgetTheme;
 
   _MainState() {
     final appSettings =
@@ -360,25 +359,6 @@ class _MainState extends State<Main> {
     return dynamic ?? cached ?? _seedScheme(brightness);
   }
 
-  /// 桌面小组件跟着主题配色走：每个角色给浅色和深色两个值，
-  /// 由小组件按系统的日夜模式挑用
-  void _pushWidgetTheme(ColorScheme light, ColorScheme dark) {
-    List<int> pair(Color Function(ColorScheme) pick) =>
-        [pick(light).toARGB32(), pick(dark).toARGB32()];
-    final payload = <String, List<int>>{
-      'background': pair((scheme) => scheme.surfaceContainerHighest),
-      'textPrimary': pair((scheme) => scheme.onSurface),
-      'textSecondary': pair((scheme) => scheme.onSurfaceVariant),
-      'textTertiary': pair((scheme) => scheme.outline),
-    };
-    final signature = payload.toString();
-    if (signature == _pushedWidgetTheme) return;
-    _pushedWidgetTheme = signature;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      WidgetUpdater().updateThemeColors(payload);
-    });
-  }
-
   void _cacheDynamicSchemes(ColorScheme light, ColorScheme dark) {
     final next = CachedDynamicScheme.fromSchemes(light, dark);
     if (next == _cachedDynamicScheme) return;
@@ -409,7 +389,6 @@ class _MainState extends State<Main> {
           _cachedDarkScheme,
           Brightness.dark,
         );
-        _pushWidgetTheme(lightScheme, darkScheme);
 
         return MaterialApp.router(
           title: 'Beike NEXT',

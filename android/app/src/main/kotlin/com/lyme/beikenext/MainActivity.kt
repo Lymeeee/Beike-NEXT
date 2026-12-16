@@ -37,9 +37,12 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "updateThemeColors" -> {
-                    val colors = call.arguments as? Map<*, *>
-                    if (colors != null) {
-                        UpcomingClassWidget.saveThemeColors(this, colors)
+                    result.success(null)
+                }
+                "updateFontScale" -> {
+                    val percent = call.argument<Int>("percent")
+                    if (percent != null) {
+                        UpcomingClassWidget.saveFontScale(this, percent)
                         UpcomingClassWidget.updateAllWidgets(this)
                     }
                     result.success(null)

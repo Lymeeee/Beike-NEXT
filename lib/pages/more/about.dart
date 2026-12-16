@@ -70,7 +70,7 @@ class AboutPage extends StatelessWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              'Copyright © 2026 Lymeeee · GPLv3',
+              'Copyright © 2026 Lymeeee GPLv3',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.outline,
               ),

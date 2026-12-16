@@ -856,7 +856,7 @@ class _PomodoroPageState extends State<PomodoroPage>
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        '今日 ${todayStat.count} 个番茄 · 专注 ${todayStat.minutes} 分钟',
+                        '今日 ${todayStat.count} 个番茄 专注 ${todayStat.minutes} 分钟',
                         style: textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -908,7 +908,7 @@ class _PomodoroPageState extends State<PomodoroPage>
         children: [
           Expanded(child: Text(label, style: TextStyle(color: color))),
           Text(
-            '${stat.count} 个 · ${stat.minutes} 分钟',
+            '${stat.count} 个 ${stat.minutes} 分钟',
             style: TextStyle(color: color),
           ),
         ],

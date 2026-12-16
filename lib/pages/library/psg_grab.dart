@@ -378,7 +378,7 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
         await showReserveSuccessDialog(
           context,
           headline: '研修间抢约成功',
-          place: '${task.room.devName}\n${task.room.labName} · ${task.room.kindName}',
+          place: '${task.room.devName}\n${task.room.labName} ${task.room.kindName}',
           timeText: '$_targetDateDash ${_fmtMin(_startMin)} - ${_fmtMin(_endMin)}',
           serverMessage: msg,
         );

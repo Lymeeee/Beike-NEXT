@@ -280,7 +280,7 @@ class _SeatTabState extends State<SeatTab> {
         service: widget.service,
         icon: Icons.event_seat,
         title: '座位 ${seat.devName}',
-        subtitle: '${seat.labName} · ${seat.roomName}'
+        subtitle: '${seat.labName} ${seat.roomName}'
             '${candidates.length > 1 ? "（另有 ${candidates.length - 1} 个可选空位）" : ""}',
         timeText: timeText,
         sysKind: 8,
@@ -293,7 +293,7 @@ class _SeatTabState extends State<SeatTab> {
         await showReserveSuccessDialog(
           context,
           headline: '预约成功',
-          place: '座位号 ${seat.devName}\n${seat.labName} · ${seat.roomName}',
+          place: '座位号 ${seat.devName}\n${seat.labName} ${seat.roomName}',
           timeText: timeText,
           serverMessage: message,
         );

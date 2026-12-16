@@ -9,10 +9,12 @@ class CourseServiceException implements Exception {
     int statusCode, [
     void Function()? setOfflineCallback,
   ]) {
-    if (statusCode == 401) {
-      // 401 Unauthorized
+    if (statusCode == 401 || statusCode == 302) {
+      // 401 Unauthorized / 302 Redirect (session expired)
       setOfflineCallback?.call();
-      throw CourseServiceNetworkError('HTTP 401 - Authentication failed');
+      throw CourseServiceNetworkError(
+        'HTTP $statusCode - Authentication failed',
+      );
     } else if (statusCode < 200 || statusCode >= 300) {
       throw CourseServiceNetworkError('HTTP $statusCode');
     }

@@ -243,8 +243,7 @@ class _HomePageState extends State<HomePage>
 
   bool _isHomeElementVisible(String elementKey) {
     if (elementKey == AppSettings.homeElementCurriculum ||
-        elementKey == AppSettings.homeElementExam ||
-        elementKey == AppSettings.homeElementLibrary) {
+        elementKey == AppSettings.homeElementExam) {
       return true;
     }
     final prefs = serviceProvider.storeService
@@ -457,7 +456,7 @@ class _HomePageState extends State<HomePage>
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                '欢迎来到大贝壳NEXT',
+                '欢迎回来',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
             ),
@@ -493,8 +492,6 @@ class _HomePageState extends State<HomePage>
             const SizedBox(height: 48),
             _buildFeatureGrid(),
             const SizedBox(height: 32),
-            _buildNetFeatureGrid(),
-            const SizedBox(height: 32),
           ],
         ),
       ),
@@ -505,49 +502,30 @@ class _HomePageState extends State<HomePage>
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool isNarrowScreen = constraints.maxWidth < 600;
-        final theme = Theme.of(context);
 
         return Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.menu_book,
-                    color: theme.colorScheme.primary,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '教务管理',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (isNarrowScreen) ...[
-                _buildNarrowLayout(),
-              ] else ...[
-                _buildWideLayout(),
-              ],
-            ],
-          ),
+          child: isNarrowScreen ? _buildNarrowLayout() : _buildWideLayout(),
         );
       },
     );
+  }
+
+  List<_FeatureCardConfig> _visibleCombinedCards(
+    List<_FeatureCardConfig> courseCards,
+  ) {
+    return <_FeatureCardConfig>[
+      ...courseCards,
+      _libraryCard,
+      ..._netFeatureCards,
+    ].where((c) => _isHomeElementVisible(c.elementKey)).toList();
   }
 
   Widget _buildNarrowLayout() {
     final examMode = _getExamModeEnabled();
 
     if (examMode) {
-      final examCards = <_FeatureCardConfig>[
+      final examCards = _visibleCombinedCards([
         _FeatureCardConfig(
           elementKey: AppSettings.homeElementCoursesSelection,
           title: '选课',
@@ -572,7 +550,7 @@ class _HomePageState extends State<HomePage>
           color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/grade',
         ),
-      ].where((c) => _isHomeElementVisible(c.elementKey)).toList();
+      ]);
       return Column(
         children: [
           _buildExamCard(context, isWideScreen: false),
@@ -601,13 +579,11 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    final visibleCourseCards = _courseFeatureCards
-        .where((c) => _isHomeElementVisible(c.elementKey))
-        .toList();
+    final visibleCards = _visibleCombinedCards(_courseFeatureCards);
     return Column(
       children: [
         _buildCurriculumCard(context, isWideScreen: false),
-        ...visibleCourseCards.map((card) {
+        ...visibleCards.map((card) {
           return Column(
             children: [
               const SizedBox(height: 8),
@@ -636,7 +612,7 @@ class _HomePageState extends State<HomePage>
     final examMode = _getExamModeEnabled();
 
     if (examMode) {
-      final wideExamCards = [
+      final wideExamCards = _visibleCombinedCards([
         _FeatureCardConfig(
           elementKey: AppSettings.homeElementCoursesSelection,
           title: '选课', description: '查看和管理课程',
@@ -655,7 +631,7 @@ class _HomePageState extends State<HomePage>
           icon: Icons.assessment, color: (c) => Theme.of(c).colorScheme.primary,
           route: '/courses/grade',
         ),
-      ].where((c) => _isHomeElementVisible(c.elementKey)).toList();
+      ]);
       return Column(
         children: [
           _buildExamCard(context, isWideScreen: true),
@@ -675,22 +651,18 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    final visibleCourseCards = _courseFeatureCards
-        .where((c) => _isHomeElementVisible(c.elementKey))
-        .toList();
+    final visibleCards = _visibleCombinedCards(_courseFeatureCards);
     return Column(
       children: [
         _buildCurriculumCard(context, isWideScreen: true),
-        for (var i = 0; i < visibleCourseCards.length; i += 2) ...[
+        for (var i = 0; i < visibleCards.length; i += 2) ...[
           const SizedBox(height: 8),
           SizedBox(
             height: 120,
             child: _buildCardRow(
-              visibleCourseCards.sublist(
+              visibleCards.sublist(
                 i,
-                i + 2 > visibleCourseCards.length
-                    ? visibleCourseCards.length
-                    : i + 2,
+                i + 2 > visibleCards.length ? visibleCards.length : i + 2,
               ),
             ),
           ),
@@ -1168,283 +1140,6 @@ class _HomePageState extends State<HomePage>
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNetFeatureGrid() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bool isNarrowScreen = constraints.maxWidth < 600;
-        final theme = Theme.of(context);
-
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.cottage,
-                    color: theme.colorScheme.primary,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '生活服务',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (isNarrowScreen) ...[
-                _buildNetNarrowLayout(),
-              ] else ...[
-                _buildNetWideLayout(),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildNetNarrowLayout() {
-    final cards = _netFeatureCards
-        .where((c) => _isHomeElementVisible(c.elementKey))
-        .toList();
-    return Column(
-      children: [
-        _buildLibraryCard(context, isWideScreen: false),
-        ...cards.map((card) {
-          return Column(
-            children: [
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 100,
-                child: _buildFeatureCard(
-                  context,
-                  card.title,
-                  card.description,
-                  card.icon,
-                  card.color,
-                  () {
-                    Haptics.selection();
-                    pushPathGuarded(context, card.route);
-                  },
-                ),
-              ),
-            ],
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildNetWideLayout() {
-    final cards = _netFeatureCards
-        .where((c) => _isHomeElementVisible(c.elementKey))
-        .toList();
-    return Column(
-      children: [
-        _buildLibraryCard(context, isWideScreen: true),
-        for (var i = 0; i < cards.length; i += 2) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 120,
-            child: _buildCardRow(
-              cards.sublist(i, i + 2 > cards.length ? cards.length : i + 2),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildLibraryCard(BuildContext context, {required bool isWideScreen}) {
-    final theme = Theme.of(context);
-    final iconSize = isWideScreen ? 36.0 : 32.0;
-    final iconGap = isWideScreen ? 16.0 : 12.0;
-    final titleFontSize = isWideScreen ? 28.0 : 24.0;
-    final titleGap = isWideScreen ? 12.0 : 16.0;
-    final descFontSize = isWideScreen ? 16.0 : 14.0;
-    final hasReservations = _libraryReservations.isNotEmpty;
-
-    final titleRow = Row(
-      children: [
-        Icon(_libraryCard.icon,
-            size: iconSize, color: theme.colorScheme.onPrimaryContainer),
-        SizedBox(width: iconGap),
-        Expanded(
-          child: Text(
-            _libraryCard.title,
-            style: TextStyle(
-              fontSize: titleFontSize,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onPrimaryContainer,
-            ),
-          ),
-        ),
-      ],
-    );
-    final description = Text(
-      _libraryCard.description,
-      style: TextStyle(
-        fontSize: descFontSize,
-        color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.9),
-      ),
-    );
-
-    final Widget content;
-    if (isWideScreen) {
-      content = Row(
-        children: [
-          Expanded(
-            flex: 1,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                titleRow,
-                const SizedBox(height: 12),
-                description,
-              ],
-            ),
-          ),
-          if (hasReservations) ...[
-            const SizedBox(width: 16),
-            Container(
-              constraints: const BoxConstraints(maxWidth: 290),
-              child: _buildLibraryPreviews(),
-            ),
-          ],
-        ],
-      );
-    } else {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          titleRow,
-          if (hasReservations) ...[
-            const SizedBox(height: 16),
-            _buildLibraryPreviews(),
-          ] else ...[
-            SizedBox(height: titleGap),
-            description,
-          ],
-        ],
-      );
-    }
-
-    return Card.filled(
-      shape: _noBorderShape,
-      child: InkWell(
-        onTap: () {
-          Haptics.selection();
-          pushPathGuarded(context, _libraryCard.route);
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: theme.colorScheme.primaryContainer,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: content,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLibraryPreviews() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var i = 0; i < _libraryReservations.length; i++)
-            Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-              child: _buildSingleReservationPreview(_libraryReservations[i]),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSingleReservationPreview(LibzwReservation r) {
-    final theme = Theme.of(context);
-    final dev = r.devices.isNotEmpty ? r.devices.first : null;
-    // 研修间的 roomName 常与 devName 同名，此时改显示楼栋更易区分
-    final roomText = dev == null
-        ? ''
-        : (dev.roomName.isNotEmpty && dev.roomName != dev.devName)
-            ? dev.roomName
-            : dev.labName;
-    final location = [
-      if (r.kindLabel.isNotEmpty) r.kindLabel,
-      if (roomText.isNotEmpty) roomText,
-    ].join(' · ');
-    final timeRange = '${TimeOfDay.fromDateTime(r.begin!).format(context)} - '
-        '${TimeOfDay.fromDateTime(r.end!).format(context)}';
-
-    final textStyle1 = TextStyle(
-      fontSize: 12,
-      color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
-      fontWeight: FontWeight.w500,
-    );
-    final textStyle2 = TextStyle(
-      fontSize: 14,
-      color: theme.colorScheme.onPrimaryContainer,
-      fontWeight: FontWeight.bold,
-    );
-    final textStyle3 = TextStyle(
-      fontSize: 12,
-      color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.9),
-    );
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 220),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('  ${reservationDayLabel(r)}', style: textStyle1),
-            const SizedBox(height: 4),
-            Text(
-              '  ${dev?.devName ?? '预约'}',
-              style: textStyle2,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text('  $timeRange', style: textStyle3),
-            if (location.isNotEmpty)
-              Text(
-                '  $location',
-                style: textStyle3,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-          ],
         ),
       ),
     );

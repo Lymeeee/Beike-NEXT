@@ -201,7 +201,7 @@ class _PsgTabState extends State<PsgTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '选择时段 · ${room.devName}',
+                    '选择时段 ${room.devName}',
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.bold),
                   ),
@@ -305,7 +305,7 @@ class _PsgTabState extends State<PsgTab> {
         service: widget.service,
         icon: Icons.meeting_room_outlined,
         title: room.devName,
-        subtitle: '${room.kindName} · ${room.labName} · 可容纳 ${room.minUser}-${room.maxUser} 人',
+        subtitle: '${room.kindName} ${room.labName} 可容纳 ${room.minUser}-${room.maxUser} 人',
         timeText: timeText,
         sysKind: 1,
         devId: room.devId,
@@ -319,7 +319,7 @@ class _PsgTabState extends State<PsgTab> {
         await showReserveSuccessDialog(
           context,
           headline: '研修间预约成功',
-          place: '${room.devName}\n${room.labName} · ${room.kindName}',
+          place: '${room.devName}\n${room.labName} ${room.kindName}',
           timeText: timeText,
           serverMessage: message,
         );
@@ -483,7 +483,7 @@ class _PsgTabState extends State<PsgTab> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${room.labName} · 可容纳 ${room.minUser}-${room.maxUser} 人',
+                          '${room.labName} 可容纳 ${room.minUser}-${room.maxUser} 人',
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
