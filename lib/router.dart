@@ -259,7 +259,7 @@ class _MainLayoutState extends State<MainLayout> {
         final selectedIndex = _isTabRoot ? _pathTabIndex : _originTabIndex;
 
         return Scaffold(
-          extendBody: useFloating,
+          extendBody: useFloating && _isTabRoot,
           body: widget.child,
           bottomNavigationBar: useFloating
               ? FloatingNavigationBar(
