@@ -112,6 +112,13 @@ flutter:
     - family: IBMPlexSansSC
       fonts:
         - asset: assets/fonts/IBMPlexSansSC-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansSC-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansSC-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansSC-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   image_path: assets/icons/app_icon.png
