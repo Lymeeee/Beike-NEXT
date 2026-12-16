@@ -8,6 +8,7 @@ import '/utils/app_bar.dart';
 import '/utils/haptic.dart';
 import '/utils/page_mixins.dart';
 import 'login.dart';
+import 'psg_grab.dart';
 import 'psg_tab.dart';
 import 'reservations_tab.dart';
 import 'seat_tab.dart';
@@ -138,7 +139,36 @@ class _LibraryPageState extends State<LibraryPage>
       appBar: PageAppBar(
         title: '座位预约',
         actions: [
-          if (_service.isOnline)
+          if (_service.isOnline) ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Tooltip(
+                message: '研修间抢约',
+                child: FilledButton(
+                  onPressed: () {
+                    Haptics.selection();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PsgGrabPage(
+                          service: _service,
+                          rooms: const [],
+                        ),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(40, 40),
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Icon(Icons.bolt, size: 18),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Tooltip(
@@ -158,6 +188,7 @@ class _LibraryPageState extends State<LibraryPage>
                 ),
               ),
             ),
+          ],
         ],
       ),
       body: _booting

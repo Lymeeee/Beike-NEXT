@@ -435,7 +435,7 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
     }
 
     return Scaffold(
-      appBar: const PageAppBar(title: '研修间预填抢约'),
+      appBar: const PageAppBar(title: '研修间抢约'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -449,8 +449,9 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
+              color: scheme.surface,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,29 +544,18 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
+              color: scheme.surface,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '二、研修室与并发状态（${_selectedDevIds.length}/4）',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '仅二楼 3/4/5/6',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                Text(
+                  '二、研修室与并发状态（${_selectedDevIds.length}/4）',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 if (_availableRooms.isEmpty)
@@ -585,67 +575,59 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
+              color: scheme.surface,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '三、提醒与抢约选项',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _setSystemAlarm,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 52),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        icon: const Icon(Icons.alarm_add, size: 20),
-                        label: const Text(
-                          '提前五分钟\n闹钟提醒',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(height: 1.25),
+                      child: Text(
+                        '三、提醒与抢约选项',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _addCalendarReminder,
+                    Tooltip(
+                      message: '提前五分钟闹钟提醒',
+                      child: FilledButton(
+                        onPressed: _setSystemAlarm,
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 52),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(40, 40),
+                          padding: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        icon: const Icon(Icons.calendar_month, size: 20),
-                        label: const Text(
-                          '提前五分钟\n日历提醒',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(height: 1.25),
+                        child: const Icon(Icons.alarm_add, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: '提前五分钟日历提醒',
+                      child: FilledButton(
+                        onPressed: _addCalendarReminder,
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(40, 40),
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
+                        child: const Icon(Icons.calendar_month, size: 18),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('自动开抢'),
@@ -855,8 +837,9 @@ class _NtpClockCardState extends State<_NtpClockCard>
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

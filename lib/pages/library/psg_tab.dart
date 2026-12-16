@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '/services/library/service.dart';
 import '/types/library.dart';
 import '/utils/haptic.dart';
-import 'psg_grab.dart';
 import 'timeline.dart';
 import 'widgets.dart';
 
@@ -363,40 +362,7 @@ class _PsgTabState extends State<PsgTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(child: _sectionTitle(theme, '选择研修室')),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: '预填抢约',
-                    child: FilledButton.tonal(
-                      onPressed: _rooms.isEmpty
-                          ? null
-                          : () {
-                              Haptics.selection();
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => PsgGrabPage(
-                                    service: widget.service,
-                                    rooms: _rooms,
-                                  ),
-                                ),
-                              );
-                            },
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        minimumSize: const Size(40, 40),
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Icon(Icons.bolt, size: 18),
-                    ),
-                  ),
-                ],
-              ),
+              _sectionTitle(theme, '选择研修室'),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

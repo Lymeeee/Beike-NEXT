@@ -448,7 +448,12 @@ class _HomePageState extends State<HomePage>
     _refreshLibraryOnReturn();
     return Scaffold(
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1163,6 +1168,8 @@ class _HomePageState extends State<HomePage>
       color: Theme.of(context).colorScheme.primary,
       fontWeight: FontWeight.w500,
     );
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1179,9 +1186,10 @@ class _HomePageState extends State<HomePage>
                   : (kind.isNotEmpty && devName.contains(kind))
                       ? '已预约$devName'
                       : '已预约$kind$devName';
-              final day = r.begin!.day.toString().padLeft(2, '0');
+              final resvDay = DateTime(r.begin!.year, r.begin!.month, r.begin!.day);
+              final dayLabel = resvDay == today ? '今日' : '明天';
               final range = '${_hhmm(r.begin!)}-${_hhmm(r.end!)}';
-              return Text('$prefix $day日 $range', style: style);
+              return Text('$dayLabel$prefix $range', style: style);
             },
           ),
         ],

@@ -6,7 +6,7 @@
 #define MyAppName "BeikeNEXT"
 #define MyAppFileName "beike_next"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.5.4"
+  #define MyAppVersion "1.5.5"
 #endif
 #define MyAppPublisher "RichardLymeFan"
 #define MyAppURL "https://thebeike.cn/"

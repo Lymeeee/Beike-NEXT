@@ -295,7 +295,6 @@ class _SeatTabState extends State<SeatTab> {
           headline: '预约成功',
           place: '座位号 ${seat.devName}\n${seat.labName} ${seat.roomName}',
           timeText: timeText,
-          serverMessage: message,
         );
         if (mounted) _refreshCounts(force: true);
       }
