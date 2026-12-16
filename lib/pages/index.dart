@@ -1199,9 +1199,7 @@ class _HomePageState extends State<HomePage>
 
   bool get _shouldShowHomeLoginStatus {
     final service = serviceProvider.coursesService;
-    return (service.isOnline && _userInfo != null) ||
-        service.isPending ||
-        service.hasError;
+    return (service.isOnline && _userInfo != null) || service.isPending;
   }
 
   Widget _buildHomeLoginStatus(BuildContext context) {
@@ -1229,11 +1227,6 @@ class _HomePageState extends State<HomePage>
           SizedBox(width: 8),
           Text('处理中', style: TextStyle(fontSize: 14)),
         ],
-      );
-    } else if (service.hasError) {
-      return Text(
-        '登录可能已过期',
-        style: TextStyle(fontSize: 14, color: scheme.error),
       );
     } else {
       return const SizedBox.shrink();

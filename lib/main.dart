@@ -8,6 +8,7 @@ import 'services/widget_updater.dart';
 import 'types/preferences.dart';
 import 'types/theme_cache.dart';
 import 'utils/meta_info.dart';
+import 'pages/courses/account/ustb_byyt_sso.dart';
 import 'router.dart';
 
 void main() async {
@@ -78,6 +79,37 @@ class _MainState extends State<Main> {
   CachedDynamicScheme? _cachedDynamicScheme;
   ColorScheme? _cachedLightScheme;
   ColorScheme? _cachedDarkScheme;
+  bool _showingExpiredLoginDialog = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _serviceProvider.onCoursesSessionExpired = _promptReloginOnSessionExpired;
+  }
+
+  @override
+  void dispose() {
+    if (_serviceProvider.onCoursesSessionExpired ==
+        _promptReloginOnSessionExpired) {
+      _serviceProvider.onCoursesSessionExpired = null;
+    }
+    super.dispose();
+  }
+
+  void _promptReloginOnSessionExpired() {
+    if (_showingExpiredLoginDialog) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _showingExpiredLoginDialog) return;
+      final ctx = AppRouter.router.navigatorKey.currentContext;
+      if (ctx == null || !ctx.mounted) return;
+      _showingExpiredLoginDialog = true;
+      try {
+        await ensureCoursesLoggedIn(ctx);
+      } finally {
+        _showingExpiredLoginDialog = false;
+      }
+    });
+  }
 
   _MainState() {
     final appSettings =
@@ -155,7 +187,8 @@ class _MainState extends State<Main> {
   static ThemeData _buildTheme(ColorScheme colorScheme) {
     return ThemeData(
       colorScheme: colorScheme,
-      fontFamily: 'MiSans',
+      fontFamily: 'AdwaitaSans',
+      fontFamilyFallback: const ['MiSans'],
       useMaterial3: true,
       // AppBar
       appBarTheme: AppBarTheme(
