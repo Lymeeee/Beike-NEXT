@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 
 /// 居中悬浮胶囊样式的底部导航栏（参考 PiliPlus FloatingNavigationBar）。
 class FloatingNavigationBar extends StatelessWidget {
@@ -7,7 +8,7 @@ class FloatingNavigationBar extends StatelessWidget {
     required this.selectedIndex,
     required this.destinations,
     this.onDestinationSelected,
-    this.animationDuration = const Duration(milliseconds: 350),
+    this.animationDuration = AppMotion.fastSpatialDuration,
     this.bottomPadding = 8.0,
   });
 
@@ -103,6 +104,7 @@ class _FloatingDestinationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fgColor = selected ? selectedColor : unselectedColor;
+    final effectiveDuration = AppMotion.resolveDuration(context, duration);
     final iconWidget = IconTheme(
       data: IconThemeData(color: fgColor, size: 22),
       child: selected
@@ -117,30 +119,35 @@ class _FloatingDestinationItem extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           AnimatedContainer(
-            duration: duration,
-            curve: Curves.easeOutCubic,
+            duration: effectiveDuration,
+            curve: AppMotion.fastSpatialCurve,
             decoration: ShapeDecoration(
               color: selected ? indicatorColor : Colors.transparent,
               shape: const StadiumBorder(),
             ),
           ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              iconWidget,
-              const SizedBox(height: 2),
-              Text(
-                destination.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: fgColor,
+          AnimatedScale(
+            duration: effectiveDuration,
+            curve: AppMotion.fastSpatialCurve,
+            scale: selected ? 1.0 : 0.94,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                iconWidget,
+                const SizedBox(height: 2),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: fgColor,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import '/types/preferences.dart';
 import '/utils/app_bar.dart';
 import '/services/widget_updater.dart';
 import '/utils/haptic.dart';
+import '/utils/motion.dart';
 import '../account/ustb_byyt_sso.dart';
 import 'common.dart';
 import 'table.dart';
@@ -51,11 +52,14 @@ class _CurriculumPageState extends State<CurriculumPage>
     _serviceProvider.addListener(_onServiceStatusChanged);
 
     _fadeAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 200),
+      duration: AppMotion.effectsDuration,
       vsync: this,
     );
     _fadeAnimation = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeAnimationController, curve: Curves.linear),
+      CurvedAnimation(
+        parent: _fadeAnimationController,
+        curve: AppMotion.effectsCurve,
+      ),
     );
 
     _loadCurriculumFromCacheOrService();
@@ -845,9 +849,18 @@ class _CurriculumPageState extends State<CurriculumPage>
     switch (animationMode) {
       case AnimationMode.fade:
         tableContent = AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.resolveDuration(
+            context,
+            AppMotion.effectsDuration,
+          ),
           transitionBuilder: (Widget child, Animation<double> animation) {
-            return FadeTransition(opacity: animation, child: child);
+            return FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: AppMotion.effectsCurve,
+              ),
+              child: child,
+            );
           },
           child: _buildCurriculumTable(key: ValueKey(_currentWeek)),
         );
@@ -855,20 +868,29 @@ class _CurriculumPageState extends State<CurriculumPage>
 
       case AnimationMode.slide:
         tableContent = AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
+          duration: AppMotion.resolveDuration(
+            context,
+            AppMotion.defaultSpatialDuration,
+          ),
           transitionBuilder: (Widget child, Animation<double> animation) {
-            return SlideTransition(
-              position:
-                  Tween<Offset>(
-                    begin: Offset(slideDirection * 0.4, 0.0),
-                    end: Offset.zero,
-                  ).animate(
-                    CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOutCubic,
+            return FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: AppMotion.effectsCurve,
+              ),
+              child: SlideTransition(
+                position:
+                    Tween<Offset>(
+                      begin: Offset(slideDirection * 0.25, 0.0),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: AppMotion.defaultSpatialCurve,
+                      ),
                     ),
-                  ),
-              child: child,
+                child: child,
+              ),
             );
           },
           child: _buildCurriculumTable(key: ValueKey(_currentWeek)),

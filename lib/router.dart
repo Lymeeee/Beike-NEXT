@@ -8,6 +8,7 @@ import 'services/provider.dart';
 import 'types/preferences.dart';
 import 'utils/floating_navigation_bar.dart';
 import 'utils/haptic.dart';
+import 'utils/motion.dart';
 import 'pages/index.dart';
 import 'pages/courses/selection/index.dart';
 import 'pages/courses/curriculum/index.dart';
@@ -44,19 +45,29 @@ const _bottomTabs = [
 // Sub-pages highlight this tab instead of the one their path belongs to.
 int _originTabIndex = 0;
 
-// Slide in from the right when pushed, back out to the right when popped.
+// MD3E Shared X-Axis style transition: spatial spring slide + non-overshooting fade.
 Widget _slideTransitionsBuilder(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
-  return SlideTransition(
-    position: Tween<Offset>(
-      begin: const Offset(1.0, 0.0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-    child: child,
+  if (MediaQuery.disableAnimationsOf(context)) {
+    return child;
+  }
+  final slide = Tween<Offset>(
+    begin: const Offset(0.18, 0.0),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(parent: animation, curve: AppMotion.defaultSpatialCurve),
+  );
+  final fade = CurvedAnimation(
+    parent: animation,
+    curve: AppMotion.effectsCurve,
+  );
+  return FadeTransition(
+    opacity: fade,
+    child: SlideTransition(position: slide, child: child),
   );
 }
 
