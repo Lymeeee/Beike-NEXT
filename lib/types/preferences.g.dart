@@ -81,6 +81,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) =>
             const [],
         widgetFontScalePercent:
             (json['widgetFontScalePercent'] as num?)?.toInt() ?? 100,
+        floatingNavBar: json['floatingNavBar'] as bool? ?? false,
       )
       ..$lastUpdateTime = _$JsonConverterFromJson<String, DateTime>(
         json[r'$lastUpdateTime'],
@@ -102,6 +103,7 @@ Map<String, dynamic> _$AppSettingsToJson(AppSettings instance) =>
       'cockpitMode': instance.cockpitMode,
       'hiddenHomeElements': instance.hiddenHomeElements,
       'widgetFontScalePercent': instance.widgetFontScalePercent,
+      'floatingNavBar': instance.floatingNavBar,
     };
 
 const _$ThemeModeEnumMap = {

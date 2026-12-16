@@ -308,15 +308,17 @@ class _MainState extends State<Main> {
   // 双拼时用副色、单色时用主色，按钮、开关、导航指示就是那个颜色本身；
   // 背景族走主色的 vibrant 中性色——rainbow 的中性色 chroma 固定为 0，
   // 用它推的话不管什么种子，背景都是同一片纯灰。
-  // 点缀用 content：调色板取种子自身的色度；rainbow 的 chroma 有 48，
-  // tone 90 的容器（导航指示、选中态）会亮成荧光条。
+  // 点缀用 tonalSpot（与 Android Monet 同款色调映射）：在保留种子色相的同时，
+  // 让浅色模式下 primaryContainer 维持在 tone 90 的柔和浅底、onPrimaryContainer
+  // 维持在 tone 10 的深色高对比文字/图标，避免 content 变体把深色种子直接塞进
+  // primaryContainer 导致大卡片与导航胶囊发暗、对比度下降。
   // 文字、图标、分隔线另用 neutral 取（中性色 chroma 2）：跟 vibrant 的
   // chroma 10 比起来，带色相的灰会糊成脏滤镜，这几族占了界面绝大多数元素。
   ColorScheme _seedScheme(Brightness brightness) {
     final accent = ColorScheme.fromSeed(
       seedColor: _secondaryAccentColor ?? _effectiveSeedColor,
       brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.content,
+      dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
     );
     final background = ColorScheme.fromSeed(
       seedColor: _effectiveSeedColor,
