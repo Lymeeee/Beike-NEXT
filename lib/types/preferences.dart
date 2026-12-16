@@ -203,7 +203,7 @@ class AppSettings extends BaseDataClass {
     (key: homeElementExam, label: '考试', locked: true),
     (key: homeElementCoursesSelection, label: '选课', locked: false),
     (key: homeElementCoursesGrade, label: '成绩', locked: false),
-    (key: homeElementLibrary, label: '自习选座', locked: false),
+    (key: homeElementLibrary, label: '座位预约', locked: false),
     (key: homeElementEmptyClassroom, label: '无课教室', locked: false),
     (key: homeElementNetDashboard, label: '网络服务', locked: false),
     (key: homeElementPomodoro, label: '专注时刻', locked: false),
