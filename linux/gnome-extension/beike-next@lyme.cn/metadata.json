@@ -1,0 +1,15 @@
+{
+  "uuid": "beike-next@lyme.cn",
+  "name": "Beike NEXT Schedule",
+  "description": "在 GNOME 顶栏显示大贝壳 NEXT 当前与下一节课程及今日课表",
+  "version": 1,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "url": "https://github.com/Lymeeee/Beike-NEXT"
+}

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Directory, File, Platform;
 import 'package:flutter/services.dart';
 import '/types/courses.dart';
 
@@ -45,7 +46,35 @@ class WidgetUpdater {
       payload['allClasses'] = allClasses;
     }
 
-    _channel.invokeMethod('updateCurriculumData', json.encode(payload));
+    _pushPayload(payload);
+  }
+
+  Future<void> _pushPayload(Map<String, dynamic> payload) async {
+    final encoded = json.encode(payload);
+    if (Platform.isLinux) {
+      try {
+        final dataHome = Platform.environment['XDG_DATA_HOME'];
+        final home = Platform.environment['HOME'];
+        final baseDir = (dataHome != null && dataHome.isNotEmpty)
+            ? dataHome
+            : (home != null && home.isNotEmpty ? '$home/.local/share' : null);
+        if (baseDir == null) return;
+        final dir = Directory('$baseDir/beike_next');
+        if (!dir.existsSync()) {
+          dir.createSync(recursive: true);
+        }
+        final tmp = File('${dir.path}/widget.json.tmp');
+        tmp.writeAsStringSync(encoded);
+        tmp.renameSync('${dir.path}/widget.json');
+      } catch (_) {}
+      return;
+    }
+
+    try {
+      await _channel.invokeMethod('updateCurriculumData', encoded);
+    } on MissingPluginException {
+      // Desktop/unsupported platforms without native widget channel.
+    }
   }
 
   /// 把当前配色推给桌面小组件，每个角色给 [浅色, 深色] 两个值，
@@ -67,7 +96,7 @@ class WidgetUpdater {
       'hasData': true,
       'holidayMode': true,
     };
-    _channel.invokeMethod('updateCurriculumData', json.encode(payload));
+    _pushPayload(payload);
   }
 
   void updateExams(List<ExamInfo> exams) {
@@ -105,6 +134,6 @@ class WidgetUpdater {
       payload['examRoom'] = _stripCampus(displayExam.examRoom);
     }
 
-    _channel.invokeMethod('updateCurriculumData', json.encode(payload));
+    _pushPayload(payload);
   }
 }
