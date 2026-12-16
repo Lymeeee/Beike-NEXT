@@ -13,6 +13,9 @@ import '/types/preferences.dart';
 
 class ServiceProvider extends ChangeNotifier {
   final List<VoidCallback> _serviceListenerDisposers = [];
+  VoidCallback? onCoursesSessionExpired;
+  bool _wasCoursesOnline = false;
+  bool _handlingCoursesExpiry = false;
 
   // Course Service
   late BaseCoursesService _coursesService;
@@ -33,6 +36,7 @@ class ServiceProvider extends ChangeNotifier {
     _storeService = GeneralStoreService();
 
     _bindService(_coursesService);
+    _coursesService.addListener(_onCoursesServiceChanged);
     _bindService(_netService);
   }
 
@@ -227,6 +231,8 @@ class ServiceProvider extends ChangeNotifier {
     } catch (e) {
       if (_isSessionExpiredError(e)) {
         await _clearExpiredCoursesAccount();
+      } else if (_coursesService.hasError) {
+        await _coursesService.logout();
       }
       // On any exception, remain logged out, auto-login should be silent
       if (kDebugMode) {
@@ -241,6 +247,27 @@ class ServiceProvider extends ChangeNotifier {
           error.message.contains('HTTP 401');
     }
     return false;
+  }
+
+  void _onCoursesServiceChanged() {
+    if (_coursesService.isOnline) {
+      _wasCoursesOnline = true;
+      return;
+    }
+    if (_coursesService.hasError &&
+        _wasCoursesOnline &&
+        !_handlingCoursesExpiry) {
+      _wasCoursesOnline = false;
+      _handlingCoursesExpiry = true;
+      _clearExpiredCoursesAccount().whenComplete(() {
+        _handlingCoursesExpiry = false;
+        onCoursesSessionExpired?.call();
+      });
+      return;
+    }
+    if (_coursesService.isOffline) {
+      _wasCoursesOnline = false;
+    }
   }
 
   Future<void> _clearExpiredCoursesAccount() async {
@@ -270,6 +297,7 @@ class ServiceProvider extends ChangeNotifier {
     for (final disposer in _serviceListenerDisposers) {
       disposer();
     }
+    _coursesService.removeListener(_onCoursesServiceChanged);
     super.dispose();
   }
 
