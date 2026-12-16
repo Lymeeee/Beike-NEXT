@@ -471,11 +471,20 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _buildHomeLoginStatus(context),
-            ),
+            if (_shouldShowHomeLoginStatus) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _buildHomeLoginStatus(context),
+              ),
+            ],
+            if (_libraryReservations.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _buildHomeReservationsSummary(context),
+              ),
+            ],
             if (_electricity != null) ...[
               const SizedBox(height: 8),
               Padding(
@@ -1145,6 +1154,48 @@ class _HomePageState extends State<HomePage>
     );
   }
 
+  static String _hhmm(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+  Widget _buildHomeReservationsSummary(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 14,
+      color: Theme.of(context).colorScheme.primary,
+      fontWeight: FontWeight.w500,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _libraryReservations.length; i++) ...[
+          if (i > 0) const SizedBox(height: 4),
+          Builder(
+            builder: (_) {
+              final r = _libraryReservations[i];
+              final devName = r.devices.isNotEmpty ? r.devices.first.devName : '';
+              final kind = r.kindLabel;
+              final prefix = devName.isEmpty
+                  ? '已预约$kind'
+                  : (kind.isNotEmpty && devName.contains(kind))
+                      ? '已预约$devName'
+                      : '已预约$kind$devName';
+              final day = r.begin!.day.toString().padLeft(2, '0');
+              final range = '${_hhmm(r.begin!)}-${_hhmm(r.end!)}';
+              return Text('$prefix $day日 $range', style: style);
+            },
+          ),
+        ],
+      ],
+    );
+  }
+
+  bool get _shouldShowHomeLoginStatus {
+    final service = serviceProvider.coursesService;
+    return (service.isOnline && _userInfo != null) ||
+        service.isPending ||
+        service.hasError;
+  }
+
   Widget _buildHomeLoginStatus(BuildContext context) {
     final service = serviceProvider.coursesService;
     final scheme = Theme.of(context).colorScheme;
@@ -1177,10 +1228,7 @@ class _HomePageState extends State<HomePage>
         style: TextStyle(fontSize: 14, color: scheme.error),
       );
     } else {
-      return Text(
-        '尚未登录教务账户',
-        style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-      );
+      return const SizedBox.shrink();
     }
   }
 }

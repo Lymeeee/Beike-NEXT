@@ -4,6 +4,9 @@ import 'dart:io' show Platform;
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'services/provider.dart';
+import 'types/preferences.dart';
+import 'utils/floating_navigation_bar.dart';
 import 'utils/haptic.dart';
 import 'pages/index.dart';
 import 'pages/courses/selection/index.dart';
@@ -227,21 +230,40 @@ class _MainLayoutState extends State<MainLayout> {
       _wasCurrentRoute = isCurrent;
     }
 
-    return Scaffold(
-      body: widget.child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _isTabRoot ? _pathTabIndex : _originTabIndex,
-        onDestinationSelected: _onTabSelected,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: _bottomTabs
-            .map(
-              (tab) => NavigationDestination(
-                icon: Icon(tab.icon),
-                label: tab.label,
-              ),
-            )
-            .toList(),
-      ),
+    final destinations = _bottomTabs
+        .map(
+          (tab) => NavigationDestination(
+            icon: Icon(tab.icon),
+            label: tab.label,
+          ),
+        )
+        .toList();
+
+    return ListenableBuilder(
+      listenable: ServiceProvider.instance,
+      builder: (context, _) {
+        final prefs = ServiceProvider.instance.storeService
+            .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+        final useFloating = prefs?.floatingNavBar ?? false;
+        final selectedIndex = _isTabRoot ? _pathTabIndex : _originTabIndex;
+
+        return Scaffold(
+          extendBody: useFloating,
+          body: widget.child,
+          bottomNavigationBar: useFloating
+              ? FloatingNavigationBar(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: _onTabSelected,
+                  destinations: destinations,
+                )
+              : NavigationBar(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: _onTabSelected,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  destinations: destinations,
+                ),
+        );
+      },
     );
   }
 }

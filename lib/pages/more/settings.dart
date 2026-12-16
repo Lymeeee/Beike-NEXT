@@ -147,6 +147,8 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
           const SizedBox(height: 16),
           _buildHomeElementsTile(),
           const SizedBox(height: 16),
+          _buildFloatingNavBarToggle(),
+          const SizedBox(height: 16),
           _buildCoursesLogoutTile(),
           const SizedBox(height: 24),
           if (Platform.isAndroid && _isIgnoringBatteryOptimization != true) ...[
@@ -604,6 +606,69 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               divisions: 20,
               label: '$percent%',
               onChanged: (v) => _setWidgetFontScalePercent(v.round()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _getFloatingNavBarEnabled() {
+    final prefs = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    return prefs?.floatingNavBar ?? false;
+  }
+
+  void _setFloatingNavBarEnabled(bool value) {
+    final existing = _serviceProvider.storeService
+        .getPref<AppSettings>('app_settings', AppSettings.fromJson);
+    final updated =
+        (existing ?? AppSettings.defaultSettings).copyWith(floatingNavBar: value);
+    _serviceProvider.storeService.putPref<AppSettings>(
+      'app_settings',
+      updated,
+    );
+    _serviceProvider.notifySettingsChanged();
+    setState(() {});
+  }
+
+  Widget _buildFloatingNavBarToggle() {
+    final enabled = _getFloatingNavBarEnabled();
+
+    return Card.filled(
+      shape: _noBorderShape,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '悬浮底栏',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '将底部导航栏改为居中悬浮胶囊样式',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Switch(
+              value: enabled,
+              onChanged: (value) {
+                Haptics.selection();
+                _setFloatingNavBarEnabled(value);
+              },
             ),
           ],
         ),

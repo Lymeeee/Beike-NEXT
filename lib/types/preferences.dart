@@ -187,6 +187,7 @@ class AppSettings extends BaseDataClass {
   bool cockpitMode;
   List<String> hiddenHomeElements;
   int widgetFontScalePercent;
+  bool floatingNavBar;
 
   static const String homeElementCurriculum = 'curriculum';
   static const String homeElementExam = 'exam';
@@ -220,6 +221,7 @@ class AppSettings extends BaseDataClass {
     this.cockpitMode = true,
     this.hiddenHomeElements = const [],
     this.widgetFontScalePercent = 100,
+    this.floatingNavBar = false,
   });
 
   /// 两个颜色字段可为空且需要"显式清空"语义，用哨兵区分"未传"与"传 null"
@@ -235,6 +237,7 @@ class AppSettings extends BaseDataClass {
     bool? cockpitMode,
     List<String>? hiddenHomeElements,
     int? widgetFontScalePercent,
+    bool? floatingNavBar,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -251,6 +254,7 @@ class AppSettings extends BaseDataClass {
       hiddenHomeElements: hiddenHomeElements ?? this.hiddenHomeElements,
       widgetFontScalePercent:
           widgetFontScalePercent ?? this.widgetFontScalePercent,
+      floatingNavBar: floatingNavBar ?? this.floatingNavBar,
     );
   }
 
@@ -272,6 +276,7 @@ class AppSettings extends BaseDataClass {
     'cockpitMode': cockpitMode,
     'hiddenHomeElements': hiddenHomeElements,
     'widgetFontScalePercent': widgetFontScalePercent,
+    'floatingNavBar': floatingNavBar,
   };
 
   static final AppSettings defaultSettings = AppSettings(
