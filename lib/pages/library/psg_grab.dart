@@ -262,6 +262,7 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
   }
 
   Future<void> _setSystemAlarm() async {
+    Haptics.light();
     final reminder = _reminderDateTime;
     final msg =
         '研修间开抢 ($_targetDateDash ${_fmtMin(_startMin)}-${_fmtMin(_endMin)})';
@@ -284,6 +285,7 @@ class _PsgGrabPageState extends State<PsgGrabPage> {
   }
 
   Future<void> _addCalendarReminder() async {
+    Haptics.light();
     final reminder = _reminderDateTime;
     final roomsText = _availableRooms
         .where((r) => _selectedDevIds.contains(r.devId))

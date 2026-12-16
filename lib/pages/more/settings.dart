@@ -610,7 +610,13 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               max: 160,
               divisions: 20,
               label: '$percent%',
-              onChanged: (v) => _setWidgetFontScalePercent(v.round()),
+              onChanged: (v) {
+                final next = v.round();
+                if (next != percent) {
+                  Haptics.selection();
+                  _setWidgetFontScalePercent(next);
+                }
+              },
             ),
           ],
         ),
