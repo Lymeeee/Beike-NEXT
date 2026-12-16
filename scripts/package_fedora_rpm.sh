@@ -40,12 +40,15 @@ Type=Application
 Categories=Education;Utility;
 Terminal=false
 DESKTOP
+mkdir -p %{buildroot}/usr/share/gnome-shell/extensions
+cp -a /work/linux/gnome-extension/beike-next@lyme.cn %{buildroot}/usr/share/gnome-shell/extensions/
 
 %files
 /opt/beike-next
 /usr/bin/beike_next
 /usr/share/applications/beike_next.desktop
 /usr/share/icons/hicolor/256x256/apps/beike_next.png
+/usr/share/gnome-shell/extensions/beike-next@lyme.cn
 EOF
 
 QA_RPATHS=$(( 0x0001 | 0x0002 | 0x0010 )) rpmbuild -bb --target aarch64 --define "app_version ${APP_VERSION}" /root/rpmbuild/SPECS/beike-next.spec

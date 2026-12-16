@@ -1,0 +1,32 @@
+.beike-menu-header {
+    font-weight: 700;
+    padding: 4px 12px;
+}
+
+.beike-menu-empty {
+    opacity: 0.7;
+    padding: 6px 12px;
+}
+
+.beike-course-row {
+    spacing: 8px;
+}
+
+.beike-course-time {
+    font-weight: 600;
+    min-width: 92px;
+    opacity: 0.85;
+}
+
+.beike-course-name {
+    font-weight: 600;
+}
+
+.beike-course-meta {
+    font-size: 0.9em;
+    opacity: 0.72;
+}
+
+.beike-course-ongoing {
+    font-weight: 700;
+}
