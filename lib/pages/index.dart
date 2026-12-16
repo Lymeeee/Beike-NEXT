@@ -581,7 +581,7 @@ class _HomePageState extends State<HomePage>
                     card.icon,
                     card.color,
                     () {
-                      Haptics.selection();
+                      Haptics.light();
                       pushPathGuarded(context, card.route);
                     },
                   ),
@@ -610,7 +610,7 @@ class _HomePageState extends State<HomePage>
                   card.icon,
                   card.color,
                   () {
-                    Haptics.selection();
+                    Haptics.light();
                     pushPathGuarded(context, card.route);
                   },
                 ),
@@ -702,7 +702,7 @@ class _HomePageState extends State<HomePage>
                     item.icon,
                     item.color,
                     () {
-                      Haptics.selection();
+                      Haptics.light();
                       pushPathGuarded(context, item.route);
                     },
                   ),
@@ -722,7 +722,7 @@ class _HomePageState extends State<HomePage>
       shape: _noBorderShape,
       child: InkWell(
         onTap: () {
-          Haptics.selection();
+          Haptics.light();
           pushPathGuarded(context, '/courses/curriculum');
         },
         borderRadius: BorderRadius.circular(12),
@@ -936,7 +936,7 @@ class _HomePageState extends State<HomePage>
       shape: _noBorderShape,
       child: InkWell(
         onTap: () {
-          Haptics.selection();
+          Haptics.light();
           pushPathGuarded(context, '/courses/exam');
         },
         borderRadius: BorderRadius.circular(12),

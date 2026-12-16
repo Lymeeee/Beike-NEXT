@@ -9,7 +9,7 @@ class FloatingNavigationBar extends StatelessWidget {
     required this.destinations,
     this.onDestinationSelected,
     this.animationDuration = AppMotion.fastSpatialDuration,
-    this.bottomPadding = 8.0,
+    this.bottomPadding = 16.0,
   });
 
   final int selectedIndex;

@@ -217,7 +217,7 @@ class _MainLayoutState extends State<MainLayout> {
   }
 
   void _onTabSelected(int index) {
-    Haptics.selection();
+    Haptics.light();
     _originTabIndex = index;
 
     final router = context.router;
