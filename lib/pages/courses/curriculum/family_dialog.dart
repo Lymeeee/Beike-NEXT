@@ -587,7 +587,7 @@ class _ImportDialogState extends State<_ImportDialog> {
               ],
               const SizedBox(height: 10),
               Text(
-                '文本码不包含账号信息，对方可在「导出课表」里复制得到。',
+                '可在“导出课表”中得到加密的文本码。',
                 style: TextStyle(
                   fontSize: 12,
                   color: theme.colorScheme.onSurfaceVariant,
