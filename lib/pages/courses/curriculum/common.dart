@@ -170,6 +170,7 @@ class ChooseLatestCard extends StatefulWidget {
 }
 
 class _ChooseLatestCardState extends State<ChooseLatestCard> {
+  late bool _isLoggedIn;
   TermInfo? _selectedTerm;
   List<TermInfo>? _availableTerms;
   String? _errorMessage;
@@ -177,7 +178,8 @@ class _ChooseLatestCardState extends State<ChooseLatestCard> {
   @override
   void initState() {
     super.initState();
-    if (widget.isLoggedIn) {
+    _isLoggedIn = widget.isLoggedIn;
+    if (_isLoggedIn) {
       _loadTerms();
     }
   }
@@ -185,9 +187,26 @@ class _ChooseLatestCardState extends State<ChooseLatestCard> {
   @override
   void didUpdateWidget(ChooseLatestCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // When login status changes from false to true, load terms
-    if (!oldWidget.isLoggedIn && widget.isLoggedIn) {
-      _loadTerms();
+    if (widget.isLoggedIn != oldWidget.isLoggedIn) {
+      _isLoggedIn = widget.isLoggedIn;
+      if (_isLoggedIn) {
+        _loadTerms();
+      } else {
+        _availableTerms = null;
+        _selectedTerm = null;
+        _errorMessage = null;
+      }
+    }
+  }
+
+  Future<void> _handleLogin() async {
+    Haptics.selection();
+    final loggedIn = await ensureCoursesLoggedIn(context);
+    if (loggedIn && mounted) {
+      setState(() {
+        _isLoggedIn = true;
+      });
+      await _loadTerms();
     }
   }
 
@@ -258,39 +277,45 @@ class _ChooseLatestCardState extends State<ChooseLatestCard> {
               ],
             ),
             const SizedBox(height: 24),
-            if (!widget.isLoggedIn)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  border: Border.all(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.3)),
+            if (!_isLoggedIn)
+              Material(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  onTap: _handleLogin,
                   borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.login,
-                        color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        size: 24,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.3),
                       ),
-                      onPressed: () async {
-                        Haptics.selection();
-                        await ensureCoursesLoggedIn(context);
-                      },
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '请先登录以获取学期列表',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSecondaryContainer,
-                          fontWeight: FontWeight.w500,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.login,
+                            color: Theme.of(context).colorScheme.onSecondaryContainer,
+                            size: 24,
+                          ),
+                          onPressed: _handleLogin,
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '请先登录以获取学期列表',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               )
             else if (_availableTerms == null && _errorMessage == null)
@@ -400,7 +425,7 @@ class _ChooseLatestCardState extends State<ChooseLatestCard> {
               child: FilledButton.tonalIcon(
                 onPressed: widget.isLoading
                     ? null
-                    : (widget.isLoggedIn &&
+                    : (_isLoggedIn &&
                               _selectedTerm != null &&
                               widget.onTermSelected != null
                           ? () {
