@@ -121,16 +121,22 @@ class ServiceProvider extends ChangeNotifier {
     final calendarFuture = coursesService
         .getCalendarDays(termInfo)
         .catchError((e) => <CalendarDay>[]);
+    final userNameFuture = coursesService
+        .getUserInfo()
+        .then((u) => u.userName.trim())
+        .catchError((_) => '');
 
     final futures = await Future.wait([
       coursesService.getCurriculum(termInfo),
       coursesService.getCoursePeriods(termInfo),
       calendarFuture,
+      userNameFuture,
     ]);
 
     final classes = futures[0] as List<ClassItem>;
     final periods = futures[1] as List<ClassPeriod>;
     final calendarDays = futures[2] as List<CalendarDay>;
+    final fetchedOwnerName = futures[3] as String;
 
     final previousData = storeService.getConfig<CurriculumIntegratedData>(
       "curriculum_data",
@@ -150,6 +156,21 @@ class ServiceProvider extends ChangeNotifier {
       effectiveCalendarDays = previousSameTerm.calendarDays!;
     }
 
+    final accountOwnerName = storeService
+            .getConfig<UserLoginIntegratedData>(
+              'course_account_data',
+              UserLoginIntegratedData.fromJson,
+            )
+            ?.user
+            ?.userName
+            .trim() ??
+        '';
+    final effectiveOwnerName = fetchedOwnerName.isNotEmpty
+        ? fetchedOwnerName
+        : (accountOwnerName.isNotEmpty
+            ? accountOwnerName
+            : (previousData?.ownerName ?? ''));
+
     final integratedData = CurriculumIntegratedData(
       currentTerm: termInfo,
       allClasses: classes,
@@ -162,6 +183,7 @@ class ServiceProvider extends ChangeNotifier {
                   effectiveCalendarDays) ??
               previousSameTerm?.summerTermStartDate)
           : null,
+      ownerName: effectiveOwnerName.isEmpty ? null : effectiveOwnerName,
     );
 
     // Cache the data

@@ -277,6 +277,7 @@ CurriculumIntegratedData _$CurriculumIntegratedDataFromJson(
         summerTermStartDate: json['summerTermStartDate'] == null
             ? null
             : DateTime.parse(json['summerTermStartDate'] as String),
+        ownerName: json['ownerName'] as String?,
       )
       ..$lastUpdateTime = _$JsonConverterFromJson<String, DateTime>(
         json[r'$lastUpdateTime'],
@@ -295,6 +296,7 @@ Map<String, dynamic> _$CurriculumIntegratedDataToJson(
   'allPeriods': instance.allPeriods,
   'calendarDays': instance.calendarDays,
   'summerTermStartDate': instance.summerTermStartDate?.toIso8601String(),
+  'ownerName': instance.ownerName,
 };
 
 CourseDetail _$CourseDetailFromJson(Map<String, dynamic> json) =>
