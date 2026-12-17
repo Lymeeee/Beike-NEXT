@@ -150,7 +150,7 @@ export default class BeikeNextExtension extends Extension {
         this._indicator = new PanelMenu.Button(0.5, this.metadata.name, false);
         this._icon = new St.Icon({
             icon_name: 'x-office-calendar-symbolic',
-            style_class: 'system-status-icon',
+            style_class: 'system-status-icon beike-panel-icon',
         });
         this._indicator.add_child(this._icon);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
@@ -303,20 +303,12 @@ export default class BeikeNextExtension extends Extension {
             return;
         }
 
-        const header = new PopupMenu.PopupMenuItem(
-            `${todayMonth}月${todayDay}日 第${todayWeekIndex}周`
-        );
-        header.label.add_style_class_name('beike-menu-header');
-        this._bindLaunch(header);
-        menu.addMenuItem(header);
-
         const todayRaw = allClasses.filter(
             cls => cls.day === weekday && Array.isArray(cls.weeks) && cls.weeks.includes(todayWeekIndex)
         );
         const todayClasses = buildResolvedClasses(todayRaw, allPeriods);
 
         if (todayClasses.length === 0) {
-            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
             const msg = weekday >= 6 ? '周末愉快～' : '今天一节课都没有';
             this._addMessageItem(menu, msg);
             return;
@@ -343,8 +335,6 @@ export default class BeikeNextExtension extends Extension {
                 displayClasses.push(...afterFirst.filter(c => c.startMinute === secondStart));
             }
         }
-
-        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         if (displayClasses.length === 0) {
             this._addMessageItem(menu, '今天的课都上完啦～');
