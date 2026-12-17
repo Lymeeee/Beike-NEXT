@@ -81,7 +81,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
         .where((e) => e.name.isNotEmpty && e.name == item.name)
         .firstOrNull;
     if (duplicate == null && _items.length >= _maxFamilyItems) {
-      _snack('最多保存 $_maxFamilyItems 份课表，请先删除一些');
+      _snack('最多保存 $_maxFamilyItems 份课表，请先删除一些。');
       return;
     }
     if (duplicate != null) {
@@ -89,7 +89,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('已存在同名课表'),
-          content: Text('已经有一份「${item.displayName}的课表」，导入后将替换旧的一份。'),
+          content: Text('已经有一份「${item.displayName}的课表」，导入后将替换更旧的一份。'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -134,7 +134,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('暂无可导出的课表'),
-          content: const Text('本机还没有课表数据，请先在课表页刷新课表，再来导出。'),
+          content: const Text('本机还没有课表数据，请先在课表页拉取课表。'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -157,10 +157,13 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
       'course_account_data',
       UserLoginIntegratedData.fromJson,
     );
+    final accountName = (account?.user?.userName ?? '').trim();
+    final ownerName =
+        accountName.isNotEmpty ? accountName : (my.ownerName ?? '').trim();
 
     final curriculum = FamilyCurriculum(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: (account?.user?.userName ?? '').trim(),
+      name: ownerName,
       term: term,
       classes: [...my.allClasses, ...custom],
       periods: my.allPeriods,
@@ -260,7 +263,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('删除「${item.displayName}的课表」？'),
-        content: const Text('删除后不再保留这份课表，可以让对方重新发文本码导入。'),
+        content: const Text('删除后不再保留这份课表。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -340,7 +343,7 @@ class _FamilyCurriculumDialogState extends State<_FamilyCurriculumDialog> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
                   child: Text(
-                    '还没有导入的课表。\n让对方「导出课表」后把文本码发给你，粘贴到「导入课表」里即可。',
+                    '暂无导入的课表。\n将对方导出课表得到的文本码粘贴至“导入课表”即可。',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -561,7 +564,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                 },
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  hintText: '粘贴对方发来的课表文本码（BKNKC1:…）',
+                  hintText: '粘贴对方发来的课表文本码（如 ${FamilyCurriculumCodec.prefix}…）',
                   suffixIcon: IconButton(
                     tooltip: '从剪贴板粘贴',
                     onPressed: () {
@@ -702,7 +705,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '点「复制文本码」后发给对方，让对方在「导入课表」里粘贴。',
+                  '复制文本码后发给对方，并在“导入课表”中粘贴。',
                   style: TextStyle(
                     fontSize: 12,
                     color: theme.colorScheme.onSurfaceVariant,

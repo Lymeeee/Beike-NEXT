@@ -367,6 +367,7 @@ class CurriculumIntegratedData extends BaseDataClass {
   final List<ClassPeriod> allPeriods;
   final List<CalendarDay>? calendarDays;
   DateTime? summerTermStartDate; // set via settings page, persisted in curriculum_data
+  final String? ownerName; // 拉取课表时缓存的姓名，未保存登录态时仍可用于亲情课表导出
 
   CurriculumIntegratedData({
     required this.currentTerm,
@@ -374,6 +375,7 @@ class CurriculumIntegratedData extends BaseDataClass {
     required this.allPeriods,
     this.calendarDays,
     this.summerTermStartDate,
+    this.ownerName,
   });
 
   @override

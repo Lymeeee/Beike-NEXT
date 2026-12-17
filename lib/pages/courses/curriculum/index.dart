@@ -98,6 +98,7 @@ class _CurriculumPageState extends State<CurriculumPage>
       allPeriods: base.allPeriods,
       calendarDays: base.calendarDays,
       summerTermStartDate: base.summerTermStartDate,
+      ownerName: base.ownerName,
     );
   }
 

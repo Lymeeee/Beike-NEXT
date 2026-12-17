@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -87,24 +88,51 @@ function getWeekIndexForDate(calendarDays, maxWeek, year, month, day) {
     return Math.min(Math.max(baseWeek + weeksDiff, 1), maxWeek);
 }
 
+function parseTimeToMinutes(timeStr) {
+    if (typeof timeStr !== 'string' || !timeStr.includes(':'))
+        return null;
+    const parts = timeStr.split(':');
+    if (parts.length < 2)
+        return null;
+    const h = Number.parseInt(parts[0], 10);
+    const m = Number.parseInt(parts[1], 10);
+    if (Number.isNaN(h) || Number.isNaN(m))
+        return null;
+    return h * 60 + m;
+}
+
 function buildResolvedClasses(todayClasses, allPeriods) {
-    const periodMap = new Map();
+    const periodRangeMap = new Map();
     for (const p of allPeriods ?? []) {
-        periodMap.set(p.periodIndex, p);
+        const majorId = p.majorId;
+        if (majorId == null)
+            continue;
+        const start = parseTimeToMinutes(p.minorStartTime);
+        const end = parseTimeToMinutes(p.minorEndTime);
+        if (start === null || end === null)
+            continue;
+        const existing = periodRangeMap.get(majorId);
+        if (!existing) {
+            periodRangeMap.set(majorId, {startMinute: start, endMinute: end});
+        } else {
+            if (start < existing.startMinute)
+                existing.startMinute = start;
+            if (end > existing.endMinute)
+                existing.endMinute = end;
+        }
     }
 
     const resolved = [];
     for (const cls of todayClasses) {
-        const startPeriod = periodMap.get(cls.startPeriod);
-        const endPeriod = periodMap.get(cls.endPeriod);
-        if (!startPeriod || !endPeriod)
+        const range = periodRangeMap.get(cls.period);
+        if (!range)
             continue;
         resolved.push({
             className: cls.className || '',
             locationName: cls.locationName || '',
             teacherName: cls.teacherName || '',
-            startMinute: startPeriod.startMinute,
-            endMinute: endPeriod.endMinute,
+            startMinute: range.startMinute,
+            endMinute: range.endMinute,
         });
     }
     resolved.sort((a, b) => a.startMinute - b.startMinute);
@@ -214,19 +242,16 @@ export default class BeikeNextExtension extends Extension {
 
         if (!data) {
             this._addMessageItem(menu, '请先打开 Beike NEXT 登录同步课表');
-            this._addLaunchItem(menu);
             return;
         }
 
         if (!data.hasData) {
             this._addMessageItem(menu, '课表未加载');
-            this._addLaunchItem(menu);
             return;
         }
 
         if (data.holidayMode) {
             this._addMessageItem(menu, '假期愉快，要天天开心呀～');
-            this._addLaunchItem(menu);
             return;
         }
 
@@ -240,14 +265,12 @@ export default class BeikeNextExtension extends Extension {
             } else {
                 this._addMessageItem(menu, '近期暂无待考科目');
             }
-            this._addLaunchItem(menu);
             return;
         }
 
         const calendarDays = data.calendarDays;
         if (weekday <= 5 && isCalendarRestDay(calendarDays, todayYear, todayMonth, todayDay)) {
             this._addMessageItem(menu, '今天校历标注为调休放假');
-            this._addLaunchItem(menu);
             return;
         }
 
@@ -277,15 +300,14 @@ export default class BeikeNextExtension extends Extension {
 
         if (todayWeekIndex === null) {
             this._addMessageItem(menu, '校历数据未就绪');
-            this._addLaunchItem(menu);
             return;
         }
 
         const header = new PopupMenu.PopupMenuItem(
-            `${todayMonth}月${todayDay}日 第${todayWeekIndex}周`,
-            {reactive: false}
+            `${todayMonth}月${todayDay}日 第${todayWeekIndex}周`
         );
         header.label.add_style_class_name('beike-menu-header');
+        this._bindLaunch(header);
         menu.addMenuItem(header);
 
         const todayRaw = allClasses.filter(
@@ -297,7 +319,6 @@ export default class BeikeNextExtension extends Extension {
             menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
             const msg = weekday >= 6 ? '周末愉快～' : '今天一节课都没有';
             this._addMessageItem(menu, msg);
-            this._addLaunchItem(menu);
             return;
         }
 
@@ -306,30 +327,34 @@ export default class BeikeNextExtension extends Extension {
         );
         const upcoming = todayClasses.filter(c => c.startMinute > nowMinute);
 
-        let summaryText;
+        const displayClasses = [];
         if (ongoing.length > 0) {
-            const target = ongoing[0];
-            const loc = target.locationName ? ` ${target.locationName}` : '';
-            summaryText = ongoing.length > 1
-                ? `上课中 课程冲突 (${ongoing.length}门)`
-                : `上课中 ${target.className} ${formatTime(target.startMinute)}-${formatTime(target.endMinute)}${loc}`;
+            displayClasses.push(...ongoing);
+            if (upcoming.length > 0) {
+                const nextStart = upcoming[0].startMinute;
+                displayClasses.push(...upcoming.filter(c => c.startMinute === nextStart));
+            }
         } else if (upcoming.length > 0) {
             const firstStart = upcoming[0].startMinute;
-            const sameStart = upcoming.filter(c => c.startMinute === firstStart);
-            const target = sameStart[0];
-            const loc = target.locationName ? ` ${target.locationName}` : '';
-            summaryText = sameStart.length > 1
-                ? `下一节 课程冲突 ${formatTime(target.startMinute)}`
-                : `下一节 ${target.className} ${formatTime(target.startMinute)}${loc}`;
-        } else {
-            summaryText = '今天的课都上完啦～';
+            displayClasses.push(...upcoming.filter(c => c.startMinute === firstStart));
+            const afterFirst = upcoming.filter(c => c.startMinute > firstStart);
+            if (afterFirst.length > 0) {
+                const secondStart = afterFirst[0].startMinute;
+                displayClasses.push(...afterFirst.filter(c => c.startMinute === secondStart));
+            }
         }
-        this._addMessageItem(menu, summaryText);
+
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        for (const cls of todayClasses) {
+        if (displayClasses.length === 0) {
+            this._addMessageItem(menu, '今天的课都上完啦～');
+            return;
+        }
+
+        for (const cls of displayClasses) {
             const isOngoing = nowMinute >= cls.startMinute && nowMinute < cls.endMinute;
-            const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
+            const item = new PopupMenu.PopupBaseMenuItem();
+            this._bindLaunch(item);
             const box = new St.BoxLayout({
                 vertical: false,
                 style_class: 'beike-course-row',
@@ -358,26 +383,26 @@ export default class BeikeNextExtension extends Extension {
             item.add_child(box);
             menu.addMenuItem(item);
         }
+    }
 
-        this._addLaunchItem(menu);
+    _launchApp() {
+        try {
+            GLib.spawn_command_line_async('beike_next');
+        } catch (e) {
+            console.error('[beike-next] Failed to launch app:', e);
+        }
+    }
+
+    _bindLaunch(item) {
+        item.connect('activate', () => {
+            this._launchApp();
+        });
     }
 
     _addMessageItem(menu, text) {
-        const item = new PopupMenu.PopupMenuItem(text, {reactive: false});
+        const item = new PopupMenu.PopupMenuItem(text);
         item.label.add_style_class_name('beike-menu-empty');
+        this._bindLaunch(item);
         menu.addMenuItem(item);
-    }
-
-    _addLaunchItem(menu) {
-        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        const launchItem = new PopupMenu.PopupMenuItem('打开 Beike NEXT');
-        launchItem.connect('activate', () => {
-            try {
-                GLib.spawn_command_line_async('beike_next');
-            } catch (e) {
-                console.error('[beike-next] Failed to launch app:', e);
-            }
-        });
-        menu.addMenuItem(launchItem);
     }
 }

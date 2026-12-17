@@ -1,10 +1,11 @@
 .beike-menu-header {
+    color: #ffffff;
     font-weight: 700;
     padding: 4px 12px;
 }
 
 .beike-menu-empty {
-    opacity: 0.7;
+    color: #ffffff;
     padding: 6px 12px;
 }
 
@@ -13,20 +14,22 @@
 }
 
 .beike-course-time {
+    color: #ffffff;
     font-weight: 600;
     min-width: 92px;
-    opacity: 0.85;
 }
 
 .beike-course-name {
+    color: #ffffff;
     font-weight: 600;
 }
 
 .beike-course-meta {
+    color: #ffffff;
     font-size: 0.9em;
-    opacity: 0.72;
 }
 
 .beike-course-ongoing {
+    color: #ffffff;
     font-weight: 700;
 }

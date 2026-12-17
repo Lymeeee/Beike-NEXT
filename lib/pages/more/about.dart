@@ -25,9 +25,9 @@ class AboutPage extends StatelessWidget {
         children: [
           _buildHeader(context),
           const SizedBox(height: 16),
-          _buildTextCard(context, '关于这个 App', [
-            '本 APP 为 GitHub 上 isHarryh 的大贝壳的 Fork，以此为底座进行了'
-                '强迫症级别的 MD3 界面重构，以及加了一些自己常用的功能。',
+          _buildTextCard(context, '关于大贝壳NEXT', [
+            '本APP为isHarryh的大贝壳的Fork，以此为底座进行了'
+                '强迫症级别的界面重构，以及添加了一些可能常用的功能。',
             '哪里用得不舒心或者有什么新功能建议请使劲提意见喵谢谢喵。',
           ]),
           const SizedBox(height: 16),
@@ -43,7 +43,7 @@ class AboutPage extends StatelessWidget {
             context,
             icon: Icons.bug_report_outlined,
             title: '反馈问题',
-            subtitle: '在仓库里提 Issue',
+            subtitle: '在仓库里提Issue',
             onTap: () => _openLink(context, '$_repoUrl/issues'),
           ),
           const SizedBox(height: 16),
@@ -51,18 +51,17 @@ class AboutPage extends StatelessWidget {
             context,
             icon: Icons.auto_awesome_outlined,
             title: '原作者项目',
-            subtitle: 'isHarryh 的「大贝壳」',
+            subtitle: 'isHarryh的“大贝壳”',
             onTap: () => _openLink(context, _upstreamUrl),
           ),
           const SizedBox(height: 16),
           _buildTextCard(context, '隐私', [
-            '本 APP 仅仅为第三方前端实现，一切联网更改都会直通到学校后端服务器，'
+            '本APP仅仅为第三方前端实现，一切网络请求将直通至学校后端服务器，'
                 '中间不存在任何中间人截获，包括开发者自己。',
           ]),
           const SizedBox(height: 16),
           _buildTextCard(context, '免责', [
-            '本 APP 为学生个人业余时间开发，与北京科技大学官方无任何关系，'
-                'APP 内并无任何例如抢课等破坏公平性的功能。',
+            '本APP为学生个人业余时间开发，与北京科技大学官方无任何关系。',
             '受学校服务端安全政策限制，账号在登录一段时间后自动被注销系正常现象。',
           ]),
           const SizedBox(height: 16),
@@ -113,7 +112,7 @@ class AboutPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '一款非官方北科大校园助手',
+                    '非官方的北科大便民APP',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -236,7 +235,7 @@ class AboutPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '本项目开源协议为 GPLv3，欢迎自由使用与修改！',
+              '本项目开源协议为GPLv3，欢迎自由使用与修改！',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 height: 1.5,
