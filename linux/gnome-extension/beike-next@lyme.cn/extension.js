@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -9,6 +10,17 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const REFRESH_INTERVAL_SEC = 60;
+
+function boxOrientation(vertical) {
+    if (GObject.Object.find_property.call(St.BoxLayout, 'orientation')) {
+        return {
+            orientation: vertical
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
+        };
+    }
+    return {vertical};
+}
 
 function pad2(n) {
     return String(n).padStart(2, '0');
@@ -346,7 +358,7 @@ export default class BeikeNextExtension extends Extension {
             const item = new PopupMenu.PopupBaseMenuItem();
             this._bindLaunch(item);
             const box = new St.BoxLayout({
-                vertical: false,
+                ...boxOrientation(false),
                 style_class: 'beike-course-row',
                 x_expand: true,
             });
@@ -355,7 +367,10 @@ export default class BeikeNextExtension extends Extension {
                 style_class: 'beike-course-time',
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            const infoBox = new St.BoxLayout({vertical: true, x_expand: true});
+            const infoBox = new St.BoxLayout({
+                ...boxOrientation(true),
+                x_expand: true,
+            });
             const nameLabel = new St.Label({
                 text: isOngoing ? `● ${cls.className}` : cls.className,
                 style_class: isOngoing ? 'beike-course-ongoing' : 'beike-course-name',
